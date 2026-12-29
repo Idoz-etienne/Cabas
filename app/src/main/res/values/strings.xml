@@ -58,6 +58,8 @@
     <string name="add">Ajouter</string>
     <string name="already_in_list">%1$s\u00A0: déjà dans la liste</string>
     <string name="back_to_buy">De nouveau à acheter\u00A0: %1$s</string>
+    <string name="suggestion_in_list">Dans la liste</string>
+    <string name="suggestion_taken">Déjà pris</string>
     <string name="clear_none">Supprimer les produits cochés</string>
     <string name="clear_none_why">Aucun produit coché. Cochez d’abord ceux que vous avez pris.</string>
     <plurals name="clear_checked">
@@ -86,6 +88,9 @@
     <string name="quantity_hint">Ex.\u00A0: 1 kg, 6 briques</string>
     <string name="quantity_changed">Quantité modifiée</string>
     <string name="product_name_empty">Donnez un nom au produit</string>
+    <string name="category_everywhere">Catégorie, la même dans tous vos magasins</string>
+    <string name="category_none">Aucune</string>
+    <string name="category_changed">Catégorie modifiée</string>
     <string name="delete_item">Supprimer de la liste</string>
     <string name="delete_item_title">Supprimer «\u00A0%1$s\u00A0»\u00A0?</string>
     <string name="delete_item_body">Ce produit quittera la liste %1$s.</string>

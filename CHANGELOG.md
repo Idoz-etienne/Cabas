@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.4.0 (29 décembre 2026)
+
+- Suggestions pendant la frappe : d'abord les produits déjà saisis, puis les produits fournis. En toucher une remplit le nom, il reste à saisir la quantité (US-13).
+- Choisir la catégorie d'un produit depuis sa page, ou « Aucune ». Le choix vaut pour tous les magasins et peut être annulé (US-11).
+
 ## 0.3.0 (29 décembre 2026)
 
 Les produits se rangent seuls par catégorie.

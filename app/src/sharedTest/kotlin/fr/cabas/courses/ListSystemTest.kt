@@ -1,14 +1,17 @@
 package fr.cabas.courses
 
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.room.withTransaction
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -17,9 +20,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalTestApi::class)
 class ListSystemTest : SystemTest() {
     @Before
     fun openAStore() = createStore("Leclerc")
@@ -246,6 +251,68 @@ class ListSystemTest : SystemTest() {
         tap(string(R.string.delete_item))
         tap(string(R.string.delete))
         gone("Fromage")
+    }
+
+    @Test
+    fun us11_theCategoryChangesInEveryStoreAndCanBeUndone() {
+        add("Gadget")
+        home()
+        createStore("Biocoop")
+        add("Gadget")
+        add("Riz")
+        openItem("Gadget")
+        chooseCategory(string(R.string.category_none), "Surgelés")
+        see(string(R.string.category_changed))
+        tap(string(R.string.back))
+        waitForItems("Riz", "Gadget")
+        assertEquals(listOf("Épicerie", "Surgelés"), shownCategories())
+        home()
+        tap("Leclerc")
+        see("Surgelés")
+        openItem("Gadget")
+        chooseCategory("Surgelés", string(R.string.category_none))
+        tap(string(R.string.undo))
+        see("Surgelés")
+        chooseCategory("Surgelés", string(R.string.category_none))
+        tap(string(R.string.back))
+        gone(string(R.string.delete_item))
+        waitForItems("Gadget")
+        assertEquals(emptyList<String>(), shownCategories())
+    }
+
+    private fun chooseCategory(from: String, to: String) {
+        tap(from)
+        ui.waitUntilExactlyOneExists(isSelectable() and hasText(to), WAIT)
+        ui.onNode(isSelectable() and hasText(to)).performScrollTo().performClick()
+    }
+
+    @Test
+    fun us13_aSuggestionFillsTheNameWithoutAdding() {
+        type(R.string.add_product, "tomates ceri")
+        tap("Tomates cerises")
+        see(string(R.string.list_empty))
+        field(R.string.quantity).assertIsFocused()
+        // Le choix fait, les autres suggestions ne reviennent pas.
+        gone("Fruits et légumes")
+        type(R.string.quantity, "2 barquettes")
+        field(R.string.quantity).performImeAction()
+        waitForItems("Tomates cerises")
+        see("2 barquettes")
+        see("Fruits et légumes")
+    }
+
+    @Test
+    fun us13_productsAlreadyTypedComeFirstAndSayWhereTheyAre() {
+        add("Tomme de ma cousine")
+        type(R.string.add_product, "tom")
+        see(string(R.string.suggestion_in_list))
+        see("Tomates")
+        val rows = listOf("Tomme de ma cousine", "Tomates").map { name ->
+            ui.onAllNodes(hasText(name)).fetchSemanticsNodes().maxOf { it.positionInRoot.y }
+        }
+        assertTrue(rows[0] < rows[1])
+        type(R.string.add_product, "t")
+        gone("Tomates")
     }
 
     @Test

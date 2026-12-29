@@ -14,12 +14,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.cabas.core.Category
 import fr.cabas.core.ListItem
 import fr.cabas.core.NameCheck
 import fr.cabas.core.Names
 import fr.cabas.courses.R
 import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.StoreRepository
+import fr.cabas.courses.ui.common.CategoryPicker
 import fr.cabas.courses.ui.common.ConfirmDialog
 import fr.cabas.courses.ui.common.FormColumn
 import fr.cabas.courses.ui.common.Header
@@ -33,7 +35,7 @@ import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** US-06 */
+/** US-06 et US-11 */
 @Composable
 fun ItemScreen(
     stores: StoreRepository,
@@ -44,12 +46,14 @@ fun ItemScreen(
     onBack: () -> Unit,
 ) {
     val items by remember(storeId) { repository.items(storeId) }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val categories by repository.categories.collectAsStateWithLifecycle(initialValue = null)
     val store by remember(storeId) { stores.store(storeId) }.collectAsStateWithLifecycle(initialValue = null)
     // Garde le dernier état connu : après la suppression, la page s'efface sans clignoter.
     val last = remember { arrayOfNulls<ListItem>(1) }
     items.firstOrNull { it.id == itemId }?.let { last[0] = it }
     Screen {
-        last[0]?.let { EditItem(it, store?.name.orEmpty(), repository, appScope, onBack) }
+        val item = last[0] ?: return@Screen
+        EditItem(item, store?.name.orEmpty(), categories ?: return@Screen, repository, appScope, onBack)
     }
 }
 
@@ -57,6 +61,7 @@ fun ItemScreen(
 private fun ColumnScope.EditItem(
     item: ListItem,
     storeName: String,
+    categories: List<Category>,
     repository: ItemRepository,
     appScope: CoroutineScope,
     onBack: () -> Unit,
@@ -115,6 +120,20 @@ private fun ColumnScope.EditItem(
             onDone = {
                 quantity.flush()
                 focus.clearFocus()
+            },
+        )
+        CategoryPicker(
+            stringResource(R.string.category_everywhere),
+            categories,
+            categories.firstOrNull { it.id == item.categoryId },
+            onPick = { picked ->
+                val before = item.categoryId
+                appScope.launch {
+                    repository.setCategory(item.id, picked?.id)
+                    messenger.show(R.string.category_changed) {
+                        appScope.launch { repository.setCategory(item.id, before) }
+                    }
+                }
             },
         )
         TextLink(
