@@ -2,6 +2,7 @@ package fr.cabas.courses.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,12 +15,15 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -43,7 +47,7 @@ import fr.cabas.courses.ui.common.card
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.CoroutineScope
 
-/** US-08 */
+/** US-08, et l'accès au mode d'emploi */
 @Composable
 fun SettingsScreen(
     theme: ThemePreference,
@@ -51,12 +55,38 @@ fun SettingsScreen(
     backups: BackupRepository,
     appScope: CoroutineScope,
     onBack: () -> Unit,
+    onGuide: () -> Unit,
 ) {
     val current by theme.choice.collectAsStateWithLifecycle()
     val colors = CabasTheme.colors
     Screen {
         Header(stringResource(R.string.settings), onBack)
         FormColumn {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.help),
+                    Modifier.semantics { heading() },
+                    fontWeight = FontWeight.Bold,
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .card()
+                        .clip(CardShape)
+                        .clickable(role = Role.Button, onClick = onGuide)
+                        .heightIn(min = 52.dp)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.guide), Modifier.weight(1f))
+                    Icon(
+                        painterResource(R.drawable.ic_back),
+                        null,
+                        Modifier.scale(scaleX = -1f, scaleY = 1f),
+                        tint = colors.secondary,
+                    )
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(R.string.theme),

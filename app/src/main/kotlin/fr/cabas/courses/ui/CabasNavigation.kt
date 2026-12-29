@@ -20,6 +20,7 @@ import fr.cabas.courses.ui.common.Messenger
 import fr.cabas.courses.ui.home.HomeScreen
 import fr.cabas.courses.ui.list.ItemScreen
 import fr.cabas.courses.ui.list.ListScreen
+import fr.cabas.courses.ui.settings.GuideScreen
 import fr.cabas.courses.ui.settings.SettingsScreen
 import fr.cabas.courses.ui.store.EditStoreScreen
 import fr.cabas.courses.ui.store.NewStoreScreen
@@ -31,6 +32,7 @@ private object Routes {
     const val ITEM = "liste/{id}/produit/{item}"
     const val STORE = "magasin/{id}"
     const val SETTINGS = "reglages"
+    const val GUIDE = "mode-emploi"
 
     fun list(id: Long) = "liste/$id"
 
@@ -73,6 +75,7 @@ fun CabasNavigation(app: CabasApp) {
                 ListScreen(
                     app.stores,
                     app.items,
+                    app.help,
                     entry.routeId,
                     onBack = { nav.back(entry) },
                     onEditStore = { nav.open(entry, Routes.store(entry.routeId)) },
@@ -102,7 +105,17 @@ fun CabasNavigation(app: CabasApp) {
                 )
             }
             composable(Routes.SETTINGS) { entry ->
-                SettingsScreen(app.theme, app.stores, app.backups, app.scope, onBack = { nav.back(entry) })
+                SettingsScreen(
+                    app.theme,
+                    app.stores,
+                    app.backups,
+                    app.scope,
+                    onBack = { nav.back(entry) },
+                    onGuide = { nav.open(entry, Routes.GUIDE) },
+                )
+            }
+            composable(Routes.GUIDE) { entry ->
+                GuideScreen(onBack = { nav.back(entry) })
             }
         }
     }

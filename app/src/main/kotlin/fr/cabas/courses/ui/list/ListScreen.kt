@@ -1,10 +1,13 @@
 package fr.cabas.courses.ui.list
 
 import android.graphics.Paint
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,6 +66,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.cabas.core.AddDecision
 import fr.cabas.core.Category
@@ -71,6 +75,7 @@ import fr.cabas.core.ListItem
 import fr.cabas.core.ShoppingList
 import fr.cabas.core.Suggestions
 import fr.cabas.courses.R
+import fr.cabas.courses.data.HelpPreference
 import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.StoreRepository
 import fr.cabas.courses.ui.common.BigButton
@@ -96,6 +101,7 @@ private const val SETTLE_MS = 900L
 fun ListScreen(
     stores: StoreRepository,
     repository: ItemRepository,
+    help: HelpPreference,
     storeId: Long,
     onBack: () -> Unit,
     onEditStore: () -> Unit,
@@ -112,6 +118,12 @@ fun ListScreen(
     val settleJob = remember { arrayOfNulls<Job>(1) }
     var reveal by remember { mutableStateOf<Reveal?>(null) }
     var clearing by rememberSaveable { mutableStateOf(false) }
+    var hint by rememberSaveable { mutableStateOf(!help.longPressKnown) }
+    // L'aide s'efface sous les yeux, au retour de la page du produit.
+    LifecycleResumeEffect(Unit) {
+        if (help.longPressKnown) hint = false
+        onPauseOrDispose {}
+    }
 
     LaunchedEffect(storeId) {
         combine(repository.items(storeId), repository.categories, snapshotFlow { settling }) { items, categories, waiting ->
@@ -179,6 +191,7 @@ fun ListScreen(
         aboveFooter = { SuggestionPanel(suggestions, bar::pick, Modifier.align(Alignment.BottomCenter)) },
     ) {
         Header(store?.name.orEmpty(), onBack, stringResource(R.string.edit), onEditStore)
+        if (!items.isNullOrEmpty()) LongPressHint(hint)
         when {
             groups == null || items == null -> Unit
             items.isEmpty() -> Text(
@@ -194,7 +207,10 @@ fun ListScreen(
                 checked,
                 reveal,
                 onToggle = ::toggle,
-                onOpen = { onOpenItem(it.id) },
+                onOpen = {
+                    help.longPressKnown = true
+                    onOpenItem(it.id)
+                },
                 onFold = ::fold,
                 onClear = { if (checked == 0) messenger.show(R.string.clear_none_why) else clearing = true },
                 modifier = Modifier.weight(1f),
@@ -213,6 +229,24 @@ fun ListScreen(
                 scope.launch { repository.deleteChecked(storeId) }
             },
             onCancel = { clearing = false },
+        )
+    }
+}
+
+@Composable
+private fun LongPressHint(visible: Boolean) {
+    AnimatedVisibility(
+        visible,
+        exit = fadeOut(tween(300, delayMillis = 300)) + shrinkVertically(tween(300, delayMillis = 450)),
+    ) {
+        Text(
+            stringResource(R.string.long_press_hint),
+            Modifier
+                .padding(start = ScreenMargin, end = ScreenMargin, bottom = 12.dp)
+                .fillMaxWidth()
+                .background(CabasTheme.colors.chip, FieldShape)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            fontSize = 15.sp,
         )
     }
 }

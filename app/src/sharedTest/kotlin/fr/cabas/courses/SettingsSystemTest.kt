@@ -25,6 +25,17 @@ class SettingsSystemTest : SystemTest() {
         waitForBackground(0xFFFAFAF7)
     }
 
+    @Test
+    fun guideOpensFromTheSettingsAndReplaysAGesture() {
+        tap(string(R.string.settings))
+        tap(string(R.string.guide))
+        listOf(R.string.guide_add, R.string.guide_check, R.string.guide_edit, R.string.guide_clear).forEach { see(string(it)) }
+        tap(string(R.string.guide_check))
+        see(string(R.string.guide_check_body))
+        tap(string(R.string.back))
+        see(string(R.string.theme))
+    }
+
     private fun waitForBackground(argb: Long) {
         var seen = 0
         runCatching {

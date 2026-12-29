@@ -41,6 +41,9 @@ data class CabasColors(
     val accent = Color(0xFFC9B8F0)
     val onAccent = Color(0xFF2F3A4F)
 
+    /** Bord du pastel, assombri de 20 %. */
+    val accentLine = Color(0xFFA193C0)
+
     /** Réservé à « fait ». */
     val done = Color(0xFF6CC48A)
     val scrim = Color(0x8C171B24)

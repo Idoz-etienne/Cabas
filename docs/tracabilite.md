@@ -24,6 +24,7 @@ Hors user stories :
 
 | Sujet | Tests |
 | --- | --- |
+| Mode d'emploi dans les Réglages | `SettingsSystemTest.guide*` |
 | Une mise à jour garde les données | `DatabaseUpgradeTest` |
 | Un ancien export reste lisible | `BackupTest` (fichier figé au format 1) |
 | Les données restent après fermeture | `StoreRepositoryTest`, `ItemRepositoryTest`, `StoresSystemTest.storesSurviveRecreation`, `ListSystemTest.theListSurvivesRecreation` |
