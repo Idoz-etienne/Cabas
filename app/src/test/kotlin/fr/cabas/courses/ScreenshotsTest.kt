@@ -37,6 +37,7 @@ class ScreenshotsTest : SystemTest() {
 
     private fun capture(theme: ThemeChoice, suffix: String) {
         ui.runOnUiThread { app.theme.set(theme) }
+        app.help.longPressKnown = false
         see(string(R.string.empty_title))
         shot("premier-lancement-$suffix")
         seed()

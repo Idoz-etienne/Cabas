@@ -77,6 +77,7 @@ fun CabasNavigation(app: CabasApp) {
                     app.items,
                     app.help,
                     entry.routeId,
+                    app.scope,
                     onBack = { nav.back(entry) },
                     onEditStore = { nav.open(entry, Routes.store(entry.routeId)) },
                     onOpenItem = { nav.open(entry, Routes.item(entry.routeId, it)) },
