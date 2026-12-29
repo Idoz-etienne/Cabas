@@ -41,6 +41,7 @@ abstract class SystemTest {
             override fun before() {
                 thread { app.database.clearAllTables() }.join()
                 InstrumentationRegistry.getInstrumentation().runOnMainSync { app.theme.set(ThemeChoice.Phone) }
+                app.help.longPressKnown = false
             }
         },
     ).around(ui)

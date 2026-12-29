@@ -100,6 +100,23 @@ class ListSystemTest : SystemTest() {
     }
 
     @Test
+    fun us06_theHintStaysUntilTheFirstLongPress() {
+        gone(string(R.string.long_press_hint))
+        add("Tomates")
+        see(string(R.string.long_press_hint))
+        box("Tomates").performClick()
+        see(string(R.string.long_press_hint))
+        openItem("Tomates")
+        tap(string(R.string.back))
+        gone(string(R.string.long_press_hint))
+        home()
+        createStore("Pharmacie")
+        add("Pansements")
+        waitForItems("Pansements")
+        gone(string(R.string.long_press_hint))
+    }
+
+    @Test
     fun us06_changesAreSavedAloneAndCanBeUndone() {
         add("Tomates", "1 kg")
         openItem("Tomates")

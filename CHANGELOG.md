@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.2.2 (29 décembre 2026)
+
+- Un mode d'emploi en quatre gestes, dans les Réglages.
+- Une ligne d'aide dans les listes, jusqu'au premier appui long (US-06).
+
 ## 0.2.1 (29 décembre 2026)
 
 - Toucher un produit, sur toute sa ligne, le coche ou le décoche (US-05).

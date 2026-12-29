@@ -62,6 +62,9 @@ class ScreenshotsTest : SystemTest() {
         tap(string(R.string.settings))
         see(string(R.string.theme))
         shot("reglages-$suffix")
+        tap(string(R.string.guide))
+        see(string(R.string.guide_edit))
+        shot("mode-emploi-$suffix")
     }
 
     private fun seed() = runBlocking {
