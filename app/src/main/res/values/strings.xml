@@ -102,6 +102,27 @@
     <string name="theme_phone">Comme le téléphone</string>
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
+    <string name="backup">Sauvegarde</string>
+    <string name="export">Exporter mes données</string>
+    <string name="export_note">Magasins, listes et catégories dans un fichier</string>
+    <string name="export_file">cabas-%1$s.json</string>
+    <string name="export_done">Fichier «\u00A0%1$s\u00A0» créé</string>
+    <string name="export_failed">Le fichier n’a pas pu être enregistré. Essayez un autre emplacement.</string>
+    <string name="import_file">Importer un fichier</string>
+    <string name="import_note">Remplace tout ce qui est dans l’app</string>
+    <string name="import_title">Remplacer toutes vos données\u00A0?</string>
+    <string name="import_body_empty">Vos catégories et vos réglages seront remplacés par le fichier «\u00A0%1$s\u00A0».</string>
+    <plurals name="import_body">
+        <item quantity="one">Votre magasin, sa liste, vos catégories et vos réglages seront remplacés par le fichier «\u00A0%2$s\u00A0».</item>
+        <item quantity="many">Vos %1$d magasins, leurs listes, vos catégories et vos réglages seront remplacés par le fichier «\u00A0%2$s\u00A0».</item>
+        <item quantity="other">Vos %1$d magasins, leurs listes, vos catégories et vos réglages seront remplacés par le fichier «\u00A0%2$s\u00A0».</item>
+    </plurals>
+    <string name="import_confirm">Tout remplacer</string>
+    <string name="import_cancel">Garder mes données</string>
+    <string name="import_done">Données importées</string>
+    <string name="import_unreadable">Ce fichier n’est pas une sauvegarde de Cabas. Vos données n’ont pas changé.</string>
+    <string name="import_too_recent">Ce fichier vient d’une version plus récente de Cabas. Mettez l’app à jour. Vos données n’ont pas changé.</string>
+    <string name="no_file_app">Aucune app de fichiers sur ce téléphone</string>
     <string name="version">Cabas, version %1$s</string>
 
     <!-- Mode d’emploi -->

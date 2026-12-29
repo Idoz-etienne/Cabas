@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.cabas.courses.BuildConfig
 import fr.cabas.courses.R
+import fr.cabas.courses.data.BackupRepository
+import fr.cabas.courses.data.StoreRepository
 import fr.cabas.courses.data.ThemeChoice
 import fr.cabas.courses.data.ThemePreference
 import fr.cabas.courses.ui.common.CardShape
@@ -43,10 +45,18 @@ import fr.cabas.courses.ui.common.Header
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.card
 import fr.cabas.courses.ui.theme.CabasTheme
+import kotlinx.coroutines.CoroutineScope
 
 /** US-08, et l'accès au mode d'emploi */
 @Composable
-fun SettingsScreen(theme: ThemePreference, onBack: () -> Unit, onGuide: () -> Unit) {
+fun SettingsScreen(
+    theme: ThemePreference,
+    stores: StoreRepository,
+    backups: BackupRepository,
+    appScope: CoroutineScope,
+    onBack: () -> Unit,
+    onGuide: () -> Unit,
+) {
     val current by theme.choice.collectAsStateWithLifecycle()
     val colors = CabasTheme.colors
     Screen {
@@ -90,6 +100,7 @@ fun SettingsScreen(theme: ThemePreference, onBack: () -> Unit, onGuide: () -> Un
                     }
                 }
             }
+            BackupSection(stores, backups, appScope)
             Text(
                 stringResource(R.string.version, BuildConfig.VERSION_NAME),
                 Modifier.fillMaxWidth(),

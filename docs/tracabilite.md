@@ -17,6 +17,8 @@ Les tests système (`SystemTest`) pilotent la vraie app. Ils passent sur la JVM 
 | US-11 Choisir la catégorie | | `ListSystemTest.us11_*` |
 | US-12 Catégorie terminée | `ShoppingListTest` | `ListSystemTest.us12_*` |
 | US-13 Suggestions | `SuggestionsTest` | `ListSystemTest.us13_*` |
+| US-16 Exporter | `BackupTest` | `BackupSystemTest.us16_*` |
+| US-17 Importer | `BackupTest` | `BackupSystemTest.us17_*` |
 
 Hors user stories :
 
@@ -24,4 +26,5 @@ Hors user stories :
 | --- | --- |
 | Mode d'emploi dans les Réglages | `SettingsSystemTest.guide*` |
 | Une mise à jour garde les données | `DatabaseUpgradeTest` |
+| Un ancien export reste lisible | `BackupTest` (fichier figé au format 1) |
 | Les données restent après fermeture | `StoreRepositoryTest`, `ItemRepositoryTest`, `StoresSystemTest.storesSurviveRecreation`, `ListSystemTest.theListSurvivesRecreation` |

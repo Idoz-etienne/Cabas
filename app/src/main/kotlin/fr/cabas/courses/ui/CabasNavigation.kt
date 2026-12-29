@@ -108,6 +108,9 @@ fun CabasNavigation(app: CabasApp) {
             composable(Routes.SETTINGS) { entry ->
                 SettingsScreen(
                     app.theme,
+                    app.stores,
+                    app.backups,
+                    app.scope,
                     onBack = { nav.back(entry) },
                     onGuide = { nav.open(entry, Routes.GUIDE) },
                 )
