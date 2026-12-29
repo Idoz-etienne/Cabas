@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.2.1 (29 décembre 2026)
+
+- Toucher un produit, sur toute sa ligne, le coche ou le décoche (US-05).
+- Un appui long sur un produit ouvre sa page pour le modifier (US-06).
+
 ## 0.2.0 (29 décembre 2026)
 
 Les listes : on peut faire de vraies courses, sans catégories pour l'instant.

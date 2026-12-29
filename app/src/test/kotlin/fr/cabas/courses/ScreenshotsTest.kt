@@ -35,8 +35,7 @@ class ScreenshotsTest : SystemTest() {
         box("Citrons").performClick()
         ui.waitUntil(WAIT) { shownItems().indexOf("Citrons") != 1 }
         shot("liste-coches-$suffix")
-        tap("Tomates")
-        see(string(R.string.delete_item))
+        openItem("Tomates")
         shot("produit-$suffix")
         tap(string(R.string.delete_item))
         see(string(R.string.delete))

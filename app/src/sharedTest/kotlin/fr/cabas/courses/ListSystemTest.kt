@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import org.junit.Before
@@ -78,10 +79,30 @@ class ListSystemTest : SystemTest() {
     }
 
     @Test
+    fun us05_touchingTheNameOrTheQuantityChecks() {
+        add("Tomates", "1 kg")
+        add("Riz")
+        ui.onNodeWithText("Tomates", useUnmergedTree = true).performClick()
+        waitForItems("Riz", "Tomates")
+        box("Tomates").assertIsOn()
+        ui.onNodeWithText("1 kg", useUnmergedTree = true).performClick()
+        waitForItems("Tomates", "Riz")
+        box("Tomates").assertIsOff()
+    }
+
+    @Test
+    fun us06_aLongPressOpensTheProductWithoutChecking() {
+        add("Tomates")
+        openItem("Tomates")
+        tap(string(R.string.back))
+        gone(string(R.string.delete_item))
+        box("Tomates").assertIsOff()
+    }
+
+    @Test
     fun us06_changesAreSavedAloneAndCanBeUndone() {
         add("Tomates", "1 kg")
-        tap("Tomates")
-        see(string(R.string.delete_item))
+        openItem("Tomates")
         type(R.string.quantity_optional, "2 kg")
         field(R.string.quantity_optional).performImeAction()
         see(string(R.string.quantity_changed))
@@ -100,7 +121,7 @@ class ListSystemTest : SystemTest() {
         home()
         createStore("Biocoop")
         add("Tomates")
-        tap("Tomates")
+        openItem("Tomates")
         type(R.string.field_name, "Tomates cerises")
         tap(string(R.string.back))
         waitForItems("Tomates cerises")
@@ -113,7 +134,7 @@ class ListSystemTest : SystemTest() {
     fun us06_aNameAlreadyInTheListIsRefused() {
         add("Tomates")
         add("Riz")
-        tap("Riz")
+        openItem("Riz")
         type(R.string.field_name, "tomate")
         field(R.string.field_name).performImeAction()
         see(string(R.string.already_in_list, "Tomates"))
@@ -124,7 +145,7 @@ class ListSystemTest : SystemTest() {
     fun us06_deletingAProductAsksFirst() {
         add("Tomates", "1 kg")
         add("Riz")
-        tap("Tomates")
+        openItem("Tomates")
         tap(string(R.string.delete_item))
         see(string(R.string.delete_item_body_quantity, "Leclerc", "1 kg"))
         tap(string(R.string.delete))
