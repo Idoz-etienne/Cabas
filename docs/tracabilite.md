@@ -13,5 +13,5 @@ Hors user stories :
 
 | Sujet | Tests |
 | --- | --- |
-| Une mise à jour garde les données | `DatabaseUpgradeTest` (émulateur) |
+| Une mise à jour garde les données | `DatabaseUpgradeTest` |
 | Les données restent après fermeture | `StoreRepositoryTest`, `StoresSystemTest.storesSurviveRecreation` |
