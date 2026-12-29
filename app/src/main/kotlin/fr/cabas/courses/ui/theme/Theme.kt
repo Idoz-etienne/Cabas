@@ -49,6 +49,24 @@ data class CabasColors(
     val scrim = Color(0x8C171B24)
 }
 
+/** Couleurs au choix des catégories, identiques dans les deux modes. Les noms sont enregistrés en base. */
+private val pastels = mapOf(
+    "bleu" to Color(0xFFAFCBFF),
+    "lavande" to Color(0xFFC9B8F0),
+    "peche" to Color(0xFFFFC9A8),
+    "jaune" to Color(0xFFFFE59A),
+    "rose" to Color(0xFFF7B8D0),
+    "aqua" to Color(0xFFA6E3DD),
+    "sable" to Color(0xFFE5D3B3),
+    "mauve" to Color(0xFFD7A9CF),
+    "vert" to Color(0xFFC3E3A1),
+)
+
+fun pastel(name: String): Color = pastels[name] ?: pastels.getValue("lavande")
+
+/** Bord d'une gommette : la même couleur, assombrie de 20 %. */
+fun Color.edge() = Color(red * 0.8f, green * 0.8f, blue * 0.8f)
+
 private val Light = CabasColors(
     background = Color(0xFFFAFAF7),
     card = Color(0xFFFFFFFF),

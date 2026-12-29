@@ -85,4 +85,52 @@ class ShoppingListTest {
         assertEquals(NameCheck.Taken("Tomates"), ShoppingList.checkRename(items, 2, "tomate"))
         assertEquals(NameCheck.Valid("Tomate"), ShoppingList.checkRename(items, 1, "tomate"))
     }
+
+    private val categories = listOf("Boissons", "Épicerie", "Fromage").mapIndexed { i, name ->
+        Category(i + 1L, name, "", "")
+    }
+
+    private fun sorted(items: List<ListItem>, settling: Set<Long> = emptySet()) =
+        ShoppingList.group(items, categories, settling).map { g -> Triple(g.category?.name, g.items.map { it.id }, g.done) }
+
+    @Test
+    fun `US-10 les produits non classes en haut, puis les categories dans leur ordre`() {
+        val items = listOf(
+            item(1, "comte").copy(categoryId = 3),
+            item(2, "piles"),
+            item(3, "eau").copy(categoryId = 1),
+            item(4, "cidre", checkedAt = 9).copy(categoryId = 1),
+            item(5, "sirop").copy(categoryId = 1),
+        )
+        assertEquals(
+            listOf(
+                Triple(null, listOf(2L), false),
+                Triple("Boissons", listOf(3L, 5L, 4L), false),
+                Triple("Fromage", listOf(1L), false),
+            ),
+            sorted(items),
+        )
+        assertEquals(emptyList<Any>(), sorted(emptyList()))
+    }
+
+    @Test
+    fun `US-12 une categorie dont tout est pris passe a la fin, une fois les appuis termines`() {
+        val items = listOf(
+            item(1, "eau", checkedAt = 9).copy(categoryId = 1),
+            item(2, "riz").copy(categoryId = 2),
+            item(3, "piles", checkedAt = 4),
+        )
+        assertEquals(
+            listOf(Triple(null, listOf(3L), false), Triple("Boissons", listOf(1L), false), Triple("Épicerie", listOf(2L), false)),
+            sorted(items, settling = setOf(1)),
+        )
+        assertEquals(
+            listOf(Triple(null, listOf(3L), false), Triple("Épicerie", listOf(2L), false), Triple("Boissons", listOf(1L), true)),
+            sorted(items),
+        )
+    }
+
+    @Test
+    fun `US-10 un produit dont la categorie n'existe plus est non classe`() =
+        assertEquals(listOf(Triple(null, listOf(1L), false)), sorted(listOf(item(1, "eau").copy(categoryId = 99))))
 }

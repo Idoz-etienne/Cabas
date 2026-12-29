@@ -41,9 +41,46 @@ class DatabaseUpgradeTest {
             it.moveToNext()
             assertEquals(listOf("Leclerc", "Riz", "", "42"), (0..3).map(it::getString))
         }
-        current.query("SELECT name FROM product").use {
+        current.query("SELECT name FROM product WHERE lastUsedAt > 0").use {
             it.moveToFirst()
             assertEquals("Tomates", it.getString(0))
+        }
+        db.close()
+    }
+
+    @Test
+    fun version2ClassifiesTheProductsAlreadyTyped() {
+        createFromSchema(version = 1).use {
+            it.execSQL("INSERT INTO store (id, name, position) VALUES (1, 'Leclerc', 1)")
+            listOf("tomate" to "Tomate", "tomate bien mure" to "Tomates bien mûres", "gadget" to "Gadget")
+                .forEachIndexed { index, (key, name) ->
+                    it.execSQL("INSERT INTO product (`key`, name, lastUsedAt) VALUES ('$key', '$name', 7)")
+                    it.execSQL(
+                        "INSERT INTO item (storeId, productKey, name, quantity, position, checkedAt) " +
+                            "VALUES (1, '$key', '$name', '', $index, NULL)",
+                    )
+                }
+        }
+
+        val db = CabasDatabase.open(context, FILE)
+        val current = db.openHelper.writableDatabase
+        val query = "SELECT item.name, product.name, category.name FROM item " +
+            "JOIN product ON product.`key` = item.productKey LEFT JOIN category ON category.id = categoryId ORDER BY item.position"
+        current.query(query).use {
+            val rows = buildList { while (it.moveToNext()) add((0..2).map(it::getString)) }
+            assertEquals(
+                listOf(
+                    // Le nom écrit par la personne reste le sien, même si l'app fournit « Tomates ».
+                    listOf("Tomate", "Tomate", "Fruits et légumes"),
+                    listOf("Tomates bien mûres", "Tomates bien mûres", "Fruits et légumes"),
+                    listOf("Gadget", "Gadget", null),
+                ),
+                rows,
+            )
+        }
+        current.query("SELECT COUNT(*) FROM category").use {
+            it.moveToFirst()
+            assertEquals(13, it.getInt(0))
         }
         db.close()
     }

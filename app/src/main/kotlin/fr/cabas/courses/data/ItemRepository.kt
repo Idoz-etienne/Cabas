@@ -2,9 +2,12 @@ package fr.cabas.courses.data
 
 import androidx.room.withTransaction
 import fr.cabas.core.AddDecision
+import fr.cabas.core.Category
+import fr.cabas.core.Classifier
 import fr.cabas.core.Clock
 import fr.cabas.core.ListItem
 import fr.cabas.core.NameCheck
+import fr.cabas.core.Names
 import fr.cabas.core.ProductKey
 import fr.cabas.core.ShoppingList
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +16,12 @@ import kotlinx.coroutines.flow.map
 
 class ItemRepository(private val db: CabasDatabase, private val clock: Clock) {
     private val dao = db.items()
+    private val products = db.products()
+
+    /** Dans l'ordre choisi, le même pour tous les magasins. */
+    val categories: Flow<List<Category>> = products.categories()
+        .map { rows -> rows.map { Category(it.id, it.name, it.icon, it.color) } }
+        .distinctUntilChanged()
 
     fun items(storeId: Long): Flow<List<ListItem>> =
         dao.watch(storeId).map { rows -> rows.map { it.toItem() } }.distinctUntilChanged()
@@ -30,12 +39,16 @@ class ItemRepository(private val db: CabasDatabase, private val clock: Clock) {
                 decision.item.id
             }
             is AddDecision.New -> {
-                remember(decision.key, decision.name)
+                // « cafe » s'écrit « Café », comme le produit connu. Un pluriel tapé reste un pluriel.
+                val name = products.get(decision.key)?.name
+                    ?.takeIf { Names.fold(it) == Names.fold(decision.name) }
+                    ?: decision.name
+                remember(decision.key, name)
                 dao.insert(
                     ItemEntity(
                         storeId = storeId,
                         productKey = decision.key,
-                        name = decision.name,
+                        name = name,
                         quantity = decision.quantity,
                         position = ShoppingList.nextPosition(items),
                         checkedAt = null,
@@ -59,7 +72,7 @@ class ItemRepository(private val db: CabasDatabase, private val clock: Clock) {
         if (check is NameCheck.Valid) {
             val key = ProductKey.of(check.name)
             dao.update(item.copy(name = check.name, productKey = key))
-            remember(key, check.name)
+            remember(key, check.name, fallback = products.get(item.productKey)?.categoryId)
         }
         check
     }
@@ -74,7 +87,20 @@ class ItemRepository(private val db: CabasDatabase, private val clock: Clock) {
 
     private suspend fun current(storeId: Long) = dao.all(storeId).map { it.toItem() }
 
-    private suspend fun remember(key: String, name: String) = dao.remember(ProductEntity(key, name, clock.now()))
+    /**
+     * US-09 : un produit déjà connu garde sa catégorie, un nouveau est classé d'après les noms connus.
+     * [fallback] : à défaut, la catégorie du nom que l'on vient de corriger.
+     */
+    private suspend fun remember(key: String, name: String, fallback: Long? = null) {
+        val known = products.get(key)
+        val category = if (known != null) {
+            known.categoryId
+        } else {
+            Classifier.categoryOf(key, products.classified().associate { it.key to it.categoryId!! }) ?: fallback
+        }
+        products.save(ProductEntity(key, name, clock.now(), category))
+    }
 }
 
-private fun ItemEntity.toItem() = ListItem(id, productKey, name, quantity, position, checkedAt)
+private fun ItemWithCategory.toItem() =
+    ListItem(item.id, item.productKey, item.name, item.quantity, item.position, item.checkedAt, categoryId)

@@ -2,10 +2,13 @@ package fr.cabas.courses.ui.list
 
 import android.graphics.Paint
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,9 +23,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,8 +39,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -47,7 +53,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +66,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.cabas.core.AddDecision
+import fr.cabas.core.Category
+import fr.cabas.core.ListGroup
 import fr.cabas.core.ListItem
 import fr.cabas.core.ShoppingList
 import fr.cabas.courses.R
@@ -66,6 +76,7 @@ import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.StoreRepository
 import fr.cabas.courses.ui.common.BigButton
 import fr.cabas.courses.ui.common.CardShape
+import fr.cabas.courses.ui.common.CategoryIcon
 import fr.cabas.courses.ui.common.ConfirmDialog
 import fr.cabas.courses.ui.common.FieldShape
 import fr.cabas.courses.ui.common.Header
@@ -82,7 +93,7 @@ import kotlinx.coroutines.launch
 /** Rien ne bouge sous le doigt tant que les appuis s'enchaînent. */
 private const val SETTLE_MS = 900L
 
-/** US-04, US-05 et US-07. [saving] vit plus longtemps que l'écran : aucun appui n'est perdu si on le quitte aussitôt. */
+/** US-04, US-05, US-07, US-10 et US-12. [saving] vit plus longtemps que l'écran : aucun appui n'est perdu si on le quitte aussitôt. */
 @Composable
 fun ListScreen(
     stores: StoreRepository,
@@ -98,7 +109,9 @@ fun ListScreen(
     val scope = rememberCoroutineScope()
     val store by remember(storeId) { stores.store(storeId) }.collectAsStateWithLifecycle(initialValue = null)
     val listState = rememberLazyListState()
-    var shown by remember { mutableStateOf<List<ListItem>?>(null) }
+    var shown by remember { mutableStateOf<List<ListGroup>?>(null) }
+    /** Catégories terminées que l'on a dépliées. Elles se replient d'elles-mêmes la fois suivante. */
+    var unfolded by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     var settling by remember { mutableStateOf(emptySet<Long>()) }
     val settleJob = remember { arrayOfNulls<Job>(1) }
     var reveal by remember { mutableStateOf<Reveal?>(null) }
@@ -111,13 +124,14 @@ fun ListScreen(
     }
 
     LaunchedEffect(storeId) {
-        combine(repository.items(storeId), snapshotFlow { settling }) { items, waiting ->
-            ShoppingList.order(items, waiting)
+        combine(repository.items(storeId), repository.categories, snapshotFlow { settling }) { items, categories, waiting ->
+            ShoppingList.group(items, categories, waiting)
         }.collect { next ->
             // Sans cela, la liste suivrait le premier produit visible quand il descend.
-            if (shown?.map { it.id } != next.map { it.id }) {
+            if (shown?.layout() != next.layout()) {
                 listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
             }
+            unfolded = unfolded.filter { id -> next.any { it.done && it.category?.id == id } }
             shown = next
         }
     }
@@ -148,14 +162,19 @@ fun ListScreen(
         }
     }
 
-    val items = shown
+    fun fold(category: Long) {
+        unfolded = if (category in unfolded) unfolded - category else unfolded + category
+    }
+
+    val groups = shown
+    val items = groups?.flatMap { it.items }
     val checked = items.orEmpty().count { it.checked }
     val allTaken = !items.isNullOrEmpty() && items.all { it.checked && it.id !in settling }
 
     Screen(footer = { AddBar(::add) }) {
         Header(store?.name.orEmpty(), onBack, stringResource(R.string.edit), onEditStore)
         when {
-            items == null -> Unit
+            groups == null || items == null -> Unit
             items.isEmpty() -> Text(
                 stringResource(R.string.list_empty),
                 Modifier.fillMaxWidth().padding(horizontal = 44.dp, vertical = 64.dp),
@@ -163,7 +182,7 @@ fun ListScreen(
                 textAlign = TextAlign.Center,
             )
             else -> Items(
-                items,
+                rowsOf(groups, unfolded),
                 listState,
                 allTaken,
                 checked,
@@ -174,6 +193,7 @@ fun ListScreen(
                     help.longPressKnown = true
                     onOpenItem(it.id)
                 },
+                onFold = ::fold,
                 onClear = { if (checked == 0) messenger.show(R.string.clear_none_why) else clearing = true },
                 modifier = Modifier.weight(1f),
             )
@@ -211,9 +231,40 @@ private fun LongPressHint(modifier: Modifier) {
 /** Produit à montrer après un ajout. Une nouvelle instance relance l'animation. */
 private class Reveal(val id: Long)
 
+/** Ce qui change la place des lignes. */
+private fun List<ListGroup>.layout() = map { group -> Triple(group.category?.id, group.done, group.items.map { it.id }) }
+
+/** Une ligne à l'écran : titre de catégorie ou produit. */
+private sealed interface ListRow {
+    val key: Any
+
+    /** Avec un titre : sauf tout en haut, il s'écarte de la catégorie précédente. */
+    data class Title(val category: Category, val done: Boolean, val open: Boolean, val first: Boolean) : ListRow {
+        override val key get() = "categorie-${category.id}"
+    }
+
+    /** [first] et [last] : bords de la carte de sa catégorie. */
+    data class Product(val item: ListItem, val card: Long, val first: Boolean, val last: Boolean) : ListRow {
+        override val key get() = item.id
+    }
+}
+
+private fun rowsOf(groups: List<ListGroup>, unfolded: List<Long>): List<ListRow> = buildList {
+    groups.forEach { group ->
+        val category = group.category
+        val open = !group.done || category?.id in unfolded
+        if (category != null) add(ListRow.Title(category, group.done, open, first = isEmpty()))
+        if (open) {
+            group.items.forEachIndexed { index, item ->
+                add(ListRow.Product(item, category?.id ?: 0, index == 0, index == group.items.lastIndex))
+            }
+        }
+    }
+}
+
 @Composable
 private fun Items(
-    items: List<ListItem>,
+    rows: List<ListRow>,
     listState: LazyListState,
     allTaken: Boolean,
     checked: Int,
@@ -221,16 +272,17 @@ private fun Items(
     hint: Boolean,
     onToggle: (ListItem) -> Unit,
     onOpen: (ListItem) -> Unit,
+    onFold: (Long) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier,
 ) {
     val colors = CabasTheme.colors
     val margin = with(LocalDensity.current) { 80.dp.roundToPx() }
-    val ids = items.map { it.id }
-    // Lignes placées avant le premier produit.
+    // Lignes placées avant le premier produit ou titre.
     val before = (if (hint) 1 else 0) + (if (allTaken) 1 else 0)
-    LaunchedEffect(reveal, reveal != null && reveal.id in ids) {
-        val index = ids.indexOf(reveal?.id ?: return@LaunchedEffect)
+    val keys = rows.map { it.key }
+    LaunchedEffect(reveal, reveal != null && reveal.id in keys) {
+        val index = keys.indexOf(reveal?.id ?: return@LaunchedEffect)
         if (index < 0) return@LaunchedEffect
         val lazyIndex = index + before
         val info = listState.layoutInfo
@@ -239,20 +291,23 @@ private fun Items(
         if (!whole) listState.animateScrollToItem(lazyIndex, -margin)
     }
     LazyColumn(
-        modifier.fillMaxSize().cardBehindItems(listState, before, colors.card, colors.dark),
+        modifier.fillMaxSize().cardsBehindProducts(listState, rows, colors.card, colors.dark),
         state = listState,
         contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 2.dp, bottom = 20.dp),
     ) {
         if (hint) item(key = "aide") { LongPressHint(Modifier.animateItem()) }
         if (allTaken) item(key = "fini") { AllTaken(Modifier.animateItem()) }
-        itemsIndexed(items, key = { _, item -> item.id }) { _, item ->
-            ItemRow(
-                item,
-                bounce = reveal?.takeIf { it.id == item.id },
-                onToggle = { onToggle(item) },
-                onOpen = { onOpen(item) },
-                modifier = Modifier.animateItem(),
-            )
+        items(rows, key = { it.key }, contentType = { it::class }) { row ->
+            when (row) {
+                is ListRow.Title -> CategoryTitle(row, { onFold(row.category.id) }, Modifier.animateItem())
+                is ListRow.Product -> ItemRow(
+                    row.item,
+                    bounce = reveal?.takeIf { it.id == row.item.id },
+                    onToggle = { onToggle(row.item) },
+                    onOpen = { onOpen(row.item) },
+                    modifier = Modifier.animateItem(),
+                )
+            }
         }
         item(key = "supprimer") {
             BigButton(
@@ -272,25 +327,73 @@ private fun Items(
     }
 }
 
-/** Une seule carte derrière tous les produits, qui bougent librement par-dessus. */
-private fun Modifier.cardBehindItems(state: LazyListState, firstItem: Int, color: Color, dark: Boolean) = drawBehind {
-    val info = state.layoutInfo
-    val rows = info.visibleItemsInfo.filter { it.key is Long }
-    if (rows.isEmpty()) return@drawBehind
-    val radius = 16.dp.toPx()
-    val before = info.beforeContentPadding
-    val firstShown = rows.first().index <= firstItem
-    val lastShown = info.visibleItemsInfo.any { it.key == "supprimer" }
-    val top = before + rows.minOf { it.offset } - if (firstShown) 0f else 2 * radius
-    val bottom = before + rows.maxOf { it.offset + it.size } + if (lastShown) 0f else 2 * radius
-    val side = ScreenMargin.toPx()
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = color.toArgb()
-        val shadow = if (dark) Color.Black.copy(alpha = 0.4f) else colorShadow
-        setShadowLayer(2.dp.toPx(), 0f, 1.dp.toPx(), shadow.toArgb())
+/** US-10 et US-12 : le titre d'une catégorie terminée se touche pour déplier ses produits. */
+@Composable
+private fun CategoryTitle(row: ListRow.Title, onFold: () -> Unit, modifier: Modifier) {
+    val colors = CabasTheme.colors
+    val turn by animateFloatAsState(if (row.open) 180f else 0f, tween(300))
+    val state = stringResource(if (row.open) R.string.unfolded else R.string.folded)
+    Row(
+        modifier
+            .padding(top = if (row.first) 0.dp else 14.dp)
+            .fillMaxWidth()
+            .clip(FieldShape)
+            .then(
+                if (row.done) {
+                    Modifier
+                        .clickable(role = Role.Button, onClick = onFold)
+                        .semantics { stateDescription = state }
+                } else {
+                    Modifier
+                },
+            )
+            .semantics(mergeDescendants = true) { heading() }
+            .heightIn(min = 48.dp)
+            .padding(start = 6.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        val color = if (row.done) colors.secondary else colors.text
+        CategoryIcon(row.category, Modifier.alpha(if (row.done) 0.6f else 1f))
+        Text(row.category.name, Modifier.weight(1f), color = color, fontWeight = FontWeight.Bold)
+        if (row.done) {
+            Image(painterResource(R.drawable.ic_done), null, Modifier.size(20.dp))
+            Text(stringResource(R.string.category_done), color = color, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Icon(painterResource(R.drawable.ic_unfold), null, Modifier.rotate(turn), tint = color)
+        }
     }
-    clipRect {
-        drawContext.canvas.nativeCanvas.drawRoundRect(side, top, size.width - side, bottom, radius, radius, paint)
+}
+
+/** Une seule carte derrière les produits d'une même catégorie, qui bougent librement par-dessus. */
+private fun Modifier.cardsBehindProducts(
+    state: LazyListState,
+    rows: List<ListRow>,
+    color: Color,
+    dark: Boolean,
+): Modifier {
+    val products = rows.filterIsInstance<ListRow.Product>().associateBy { it.key }
+    return drawBehind {
+        val info = state.layoutInfo
+        val radius = 16.dp.toPx()
+        val side = ScreenMargin.toPx()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color.toArgb()
+            val shadow = if (dark) Color.Black.copy(alpha = 0.4f) else colorShadow
+            setShadowLayer(2.dp.toPx(), 0f, 1.dp.toPx(), shadow.toArgb())
+        }
+        val cards = info.visibleItemsInfo
+            .mapNotNull { shown -> products[shown.key]?.let { it to shown } }
+            .groupBy { (product, _) -> product.card }
+        clipRect {
+            cards.values.forEach { visible ->
+                // Le début ou la fin d'une carte hors de l'écran ne montre pas d'angle arrondi.
+                val top = visible.minOf { it.second.offset } - if (visible.any { it.first.first }) 0f else 2 * radius
+                val bottom = visible.maxOf { it.second.offset + it.second.size } + if (visible.any { it.first.last }) 0f else 2 * radius
+                val start = info.beforeContentPadding
+                drawContext.canvas.nativeCanvas
+                    .drawRoundRect(side, start + top, size.width - side, start + bottom, radius, radius, paint)
+            }
+        }
     }
 }
 

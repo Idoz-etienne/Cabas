@@ -9,9 +9,17 @@ data class ListItem(
     /** Place parmi les produits à acheter. Elle ne change pas quand on coche. */
     val position: Long,
     val checkedAt: Long?,
+    /** La même pour ce produit dans tous les magasins. */
+    val categoryId: Long? = null,
 ) {
     val checked: Boolean get() = checkedAt != null
 }
+
+/** Une catégorie. [icon] et [color] sont des noms, dessinés par l'interface. */
+data class Category(val id: Long, val name: String, val icon: String, val color: String)
+
+/** Une partie de la liste. Sans [category] : les produits non classés. [done] : tout y est pris. */
+data class ListGroup(val category: Category?, val items: List<ListItem>, val done: Boolean)
 
 /** Ce que devient un produit saisi dans la barre d'ajout. */
 sealed interface AddDecision {
@@ -35,6 +43,24 @@ object ShoppingList {
         val (down, up) = items.partition { it.checked && it.id !in settling }
         return up.sortedWith(compareBy({ it.position }, { it.id })) +
             down.sortedWith(compareBy({ it.checkedAt }, { it.id }))
+    }
+
+    /**
+     * US-10 et US-12 : les produits non classés d'abord, puis les catégories dans l'ordre de [categories].
+     * Celles dont tout est pris passent à la fin, dans le même ordre. Une catégorie sans produit n'apparaît pas.
+     */
+    fun group(
+        items: List<ListItem>,
+        categories: List<Category>,
+        settling: Set<Long> = emptySet(),
+    ): List<ListGroup> {
+        val known = categories.map { it.id }.toSet()
+        val byCategory = order(items, settling).groupBy { item -> item.categoryId?.takeIf { it in known } }
+        fun group(category: Category?): ListGroup? = byCategory[category?.id]?.let { inside ->
+            ListGroup(category, inside, category != null && inside.all { it.checked && it.id !in settling })
+        }
+        val (done, open) = categories.mapNotNull(::group).partition { it.done }
+        return listOfNotNull(group(null)) + open + done
     }
 
     /** Toujours après les autres cochés, même si l'heure du téléphone a reculé. */

@@ -3,6 +3,7 @@ package fr.cabas.courses.data
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.cabas.core.Catalogue
 import fr.cabas.core.NameCheck
 import fr.cabas.core.ShoppingList
 import kotlinx.coroutines.flow.first
@@ -45,7 +46,7 @@ class ItemRepositoryTest {
         items.setChecked(id, true)
         items.deleteChecked(store)
         assertEquals(emptyList<String>(), names(store))
-        val known = db.openHelper.readableDatabase.query("SELECT name FROM product").use {
+        val known = db.openHelper.readableDatabase.query("SELECT name FROM product WHERE lastUsedAt > 0").use {
             it.moveToFirst()
             it.getString(0)
         }
@@ -61,5 +62,39 @@ class ItemRepositoryTest {
         assertEquals(NameCheck.Valid("Courgettes"), items.rename(id, "courgettes"))
         assertEquals(id, items.add(store, "courgette", "").second)
         assertEquals(listOf("Riz", "Courgettes"), names(store))
+    }
+
+    private suspend fun category(store: Long, name: String): String? {
+        val id = items.items(store).first().single { it.name == name }.categoryId
+        return items.categories.first().firstOrNull { it.id == id }?.name
+    }
+
+    @Test
+    fun `US-09 un produit prend sa categorie et son nom connus`() = runBlocking<Unit> {
+        val store = stores.create("Leclerc").first!!
+        listOf("tomates", "Citrons", "creme fraiche", "Tomates bien mûres", "Gadget").forEach { items.add(store, it, "") }
+        assertEquals(listOf("Tomates", "Citrons", "Crème fraîche", "Tomates bien mûres", "Gadget"), names(store))
+        assertEquals("Fruits et légumes", category(store, "Tomates"))
+        assertEquals("Crèmerie", category(store, "Crème fraîche"))
+        assertEquals("Fruits et légumes", category(store, "Tomates bien mûres"))
+        assertEquals(null, category(store, "Gadget"))
+    }
+
+    @Test
+    fun `US-09 un nom corrige est classe de nouveau, sinon il garde sa categorie`() = runBlocking<Unit> {
+        val store = stores.create("Leclerc").first!!
+        val id = items.add(store, "Tommattes", "").second!!
+        assertEquals(null, category(store, "Tommattes"))
+        items.rename(id, "Tomates")
+        assertEquals("Fruits et légumes", category(store, "Tomates"))
+        items.rename(id, "Cœurs de pigeon du voisin")
+        assertEquals("Boucherie", category(store, "Cœurs de pigeon du voisin"))
+        items.rename(id, "Truc du voisin")
+        assertEquals("Boucherie", category(store, "Truc du voisin"))
+    }
+
+    @Test
+    fun `US-10 les categories fournies sont la des la premiere ouverture`() = runBlocking<Unit> {
+        assertEquals(Catalogue.categories.map { it.name }, items.categories.first().map { it.name })
     }
 }

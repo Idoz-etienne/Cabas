@@ -3,6 +3,7 @@ package fr.cabas.courses.data
 import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -47,15 +48,40 @@ data class ItemEntity(
     val checkedAt: Long?,
 )
 
-/**
- * Produit déjà saisi, commun à tous les magasins. Il reste quand la ligne est supprimée.
- * La catégorie s'ajoutera ici, dans une colonne facultative.
- */
-@Entity(tableName = "product")
+/** Commune à tous les magasins. Les listes suivent l'ordre de [position]. */
+@Entity(tableName = "category")
+data class CategoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val icon: String,
+    val color: String,
+    val position: Long,
+)
+
+/** Produit fourni ou déjà saisi, commun à tous les magasins. Il reste quand la ligne est supprimée. */
+@Entity(
+    tableName = "product",
+    foreignKeys = [
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [Index(value = ["categoryId"])],
+)
 data class ProductEntity(
     @PrimaryKey val key: String,
     val name: String,
+    /** Zéro pour un produit fourni qui n'a jamais été saisi. */
     val lastUsedAt: Long,
+    val categoryId: Long?,
+)
+
+data class ItemWithCategory(
+    @Embedded val item: ItemEntity,
+    val categoryId: Long?,
 )
 
 data class StoreSummary(
@@ -95,11 +121,11 @@ interface StoreDao {
 
 @Dao
 interface ItemDao {
-    @Query("SELECT * FROM item WHERE storeId = :storeId")
-    fun watch(storeId: Long): Flow<List<ItemEntity>>
+    @Query(WITH_CATEGORY)
+    fun watch(storeId: Long): Flow<List<ItemWithCategory>>
 
-    @Query("SELECT * FROM item WHERE storeId = :storeId")
-    suspend fun all(storeId: Long): List<ItemEntity>
+    @Query(WITH_CATEGORY)
+    suspend fun all(storeId: Long): List<ItemWithCategory>
 
     @Query("SELECT * FROM item WHERE id = :id")
     suspend fun get(id: Long): ItemEntity?
@@ -116,13 +142,31 @@ interface ItemDao {
     @Query("DELETE FROM item WHERE storeId = :storeId AND checkedAt IS NOT NULL")
     suspend fun deleteChecked(storeId: Long)
 
+    private companion object {
+        const val WITH_CATEGORY =
+            "SELECT item.*, product.categoryId FROM item LEFT JOIN product ON product.`key` = item.productKey " +
+                "WHERE item.storeId = :storeId"
+    }
+}
+
+@Dao
+interface ProductDao {
+    @Query("SELECT * FROM category ORDER BY position, id")
+    fun categories(): Flow<List<CategoryEntity>>
+
+    @Query("SELECT * FROM product WHERE `key` = :key")
+    suspend fun get(key: String): ProductEntity?
+
+    @Query("SELECT * FROM product WHERE categoryId IS NOT NULL")
+    suspend fun classified(): List<ProductEntity>
+
     @Upsert
-    suspend fun remember(product: ProductEntity)
+    suspend fun save(product: ProductEntity)
 }
 
 @Database(
-    entities = [StoreEntity::class, ItemEntity::class, ProductEntity::class],
-    version = 1,
+    entities = [StoreEntity::class, ItemEntity::class, CategoryEntity::class, ProductEntity::class],
+    version = 2,
     exportSchema = true,
 )
 abstract class CabasDatabase : RoomDatabase() {
@@ -130,11 +174,16 @@ abstract class CabasDatabase : RoomDatabase() {
 
     abstract fun items(): ItemDao
 
+    abstract fun products(): ProductDao
+
     companion object {
         const val FILE = "cabas.db"
 
         /** Aucune migration destructive : une version sans migration doit échouer en test, pas effacer. */
         fun open(context: Context, name: String = FILE): CabasDatabase =
-            Room.databaseBuilder(context, CabasDatabase::class.java, name).build()
+            Room.databaseBuilder(context, CabasDatabase::class.java, name)
+                .addMigrations(Migration1To2)
+                .addCallback(FillOnCreate)
+                .build()
     }
 }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
@@ -26,14 +27,14 @@ class ListSystemTest : SystemTest() {
     @Test
     fun us02_theCountFollowsTheBoxes() {
         add("Tomates")
-        add("Riz")
-        add("Pain")
-        box("Riz").performClick()
+        add("Carottes")
+        add("Poireaux")
+        box("Carottes").performClick()
         home()
         see(app.resources.getQuantityString(R.plurals.to_buy, 2, 2))
         tap("Leclerc")
         box("Tomates").performClick()
-        box("Pain").performClick()
+        box("Poireaux").performClick()
         see(string(R.string.back_home))
         home()
         see(string(R.string.all_taken))
@@ -47,9 +48,9 @@ class ListSystemTest : SystemTest() {
         see("Tomates")
         see("1 kg")
         field(R.string.add_product).assertIsFocused()
-        type(R.string.add_product, "riz")
+        type(R.string.add_product, "carottes")
         field(R.string.add_product).performImeAction()
-        waitForItems("Tomates", "Riz")
+        waitForItems("Tomates", "Carottes")
     }
 
     @Test
@@ -64,36 +65,37 @@ class ListSystemTest : SystemTest() {
     @Test
     fun us04_aTakenProductComesBackWithTheNewQuantity() {
         add("Tomates", "1 kg")
-        add("Riz")
+        add("Carottes")
         box("Tomates").performClick()
-        waitForItems("Riz", "Tomates")
+        waitForItems("Carottes", "Tomates")
         add("TOMATE")
         see(string(R.string.back_to_buy, "Tomates"))
-        waitForItems("Tomates", "Riz")
+        waitForItems("Tomates", "Carottes")
         box("Tomates").assertIsOff()
         gone("1 kg")
     }
 
     @Test
     fun us05_takenProductsGoDownThenComeBack() {
-        listOf("Tomates", "Riz", "Pain", "Lait").forEach { add(it) }
-        box("Riz").performClick()
+        listOf("Tomates", "Carottes", "Poireaux", "Citrons").forEach { add(it) }
+        reopen("Leclerc")
+        box("Carottes").performClick()
         box("Tomates").performClick()
-        waitForItems("Pain", "Lait", "Riz", "Tomates")
-        box("Riz").assertIsOn()
-        box("Riz").performClick()
-        waitForItems("Riz", "Pain", "Lait", "Tomates")
+        waitForItems("Poireaux", "Citrons", "Carottes", "Tomates")
+        box("Carottes").assertIsOn()
+        box("Carottes").performClick()
+        waitForItems("Carottes", "Poireaux", "Citrons", "Tomates")
     }
 
     @Test
     fun us05_touchingTheNameOrTheQuantityChecks() {
         add("Tomates", "1 kg")
-        add("Riz")
+        add("Carottes")
         ui.onNodeWithText("Tomates", useUnmergedTree = true).performClick()
-        waitForItems("Riz", "Tomates")
+        waitForItems("Carottes", "Tomates")
         box("Tomates").assertIsOn()
         ui.onNodeWithText("1 kg", useUnmergedTree = true).performClick()
-        waitForItems("Tomates", "Riz")
+        waitForItems("Tomates", "Carottes")
         box("Tomates").assertIsOff()
     }
 
@@ -160,56 +162,56 @@ class ListSystemTest : SystemTest() {
     @Test
     fun us06_aNameAlreadyInTheListIsRefused() {
         add("Tomates")
-        add("Riz")
-        openItem("Riz")
+        add("Carottes")
+        openItem("Carottes")
         type(R.string.field_name, "tomate")
         field(R.string.field_name).performImeAction()
         see(string(R.string.already_in_list, "Tomates"))
-        field(R.string.field_name).assertTextEquals("Riz")
+        field(R.string.field_name).assertTextEquals("Carottes")
     }
 
     @Test
     fun us06_deletingAProductAsksFirst() {
         add("Tomates", "1 kg")
-        add("Riz")
+        add("Carottes")
         openItem("Tomates")
         tap(string(R.string.delete_item))
         see(string(R.string.delete_item_body_quantity, "Leclerc", "1 kg"))
         tap(string(R.string.delete))
-        waitForItems("Riz")
+        waitForItems("Carottes")
     }
 
     @Test
     fun us07_takenProductsAreClearedInThisStoreOnly() {
-        listOf("Tomates", "Riz", "Pain").forEach { add(it) }
+        listOf("Tomates", "Carottes", "Poireaux").forEach { add(it) }
         tap(string(R.string.clear_none))
         see(string(R.string.clear_none_why))
         box("Tomates").performClick()
-        box("Riz").performClick()
-        waitForItems("Pain", "Tomates", "Riz")
+        box("Carottes").performClick()
+        waitForItems("Poireaux", "Tomates", "Carottes")
         home()
         createStore("Biocoop")
-        add("Lait")
-        add("Farine")
-        box("Lait").performClick()
-        waitForItems("Farine", "Lait")
+        add("Citrons")
+        add("Bananes")
+        box("Citrons").performClick()
+        waitForItems("Bananes", "Citrons")
         home()
         tap("Leclerc")
         tap(app.resources.getQuantityString(R.plurals.clear_checked, 2, 2))
         see(app.resources.getQuantityString(R.plurals.clear_title, 2, 2))
         tap(string(R.string.delete))
-        waitForItems("Pain")
+        waitForItems("Poireaux")
         home()
         tap("Biocoop")
-        waitForItems("Farine", "Lait")
+        waitForItems("Bananes", "Citrons")
     }
 
     /** La base est occupée : la coche attend encore son tour quand l'écran disparaît. */
     @Test
     fun aCheckIsKeptWhenTheScreenLeavesAtOnce() {
         add("Tomates")
-        add("Riz")
-        waitForItems("Tomates", "Riz")
+        add("Carottes")
+        waitForItems("Tomates", "Carottes")
         val busy = CompletableDeferred<Unit>()
         CoroutineScope(Dispatchers.IO).launch {
             app.database.withTransaction {
@@ -220,17 +222,63 @@ class ListSystemTest : SystemTest() {
         runBlocking { busy.await() }
         box("Tomates").performClick()
         ui.activityRule.scenario.recreate()
-        waitForItems("Riz", "Tomates")
+        waitForItems("Carottes", "Tomates")
     }
 
     @Test
     fun theListSurvivesRecreation() {
         add("Tomates", "1 kg")
-        add("Riz")
+        add("Carottes")
         box("Tomates").performClick()
         ui.activityRule.scenario.recreate()
-        waitForItems("Riz", "Tomates")
+        waitForItems("Carottes", "Tomates")
         box("Tomates").assertIsOn()
         see("1 kg")
+    }
+
+    @Test
+    fun us09_us10_productsAreSortedByCategory() {
+        listOf("Comté", "tomates bien mûres", "Piles du salon", "Gadget").forEach { add(it) }
+        reopen("Leclerc")
+        waitForItems("Gadget", "Piles du salon", "Tomates bien mûres", "Comté")
+        assertEquals(listOf("Hygiène et entretien", "Fruits et légumes", "Fromage"), shownCategories())
+        openItem("Comté")
+        tap(string(R.string.delete_item))
+        tap(string(R.string.delete))
+        gone("Fromage")
+    }
+
+    @Test
+    fun us12_aFinishedCategoryFoldsGoesDownAndComesBack() {
+        listOf("Eau", "Sirop", "Riz").forEach { add(it) }
+        reopen("Leclerc")
+        box("Eau").performClick()
+        waitForItems("Sirop", "Eau", "Riz")
+        gone(string(R.string.category_done))
+        box("Sirop").performClick()
+        see(string(R.string.category_done))
+        waitForItems("Riz")
+        assertEquals(listOf("Épicerie", "Boissons"), shownCategories())
+        tap("Boissons")
+        waitForItems("Riz", "Eau", "Sirop")
+        tap("Boissons")
+        waitForItems("Riz")
+        tap("Boissons")
+        box("Eau").performClick()
+        waitForItems("Eau", "Sirop", "Riz")
+        gone(string(R.string.category_done))
+        // Terminée une seconde fois, elle se replie de nouveau.
+        box("Eau").performClick()
+        waitForItems("Riz")
+    }
+
+    @Test
+    fun us12_addingToAFinishedCategoryOpensIt() {
+        listOf("Eau", "Riz").forEach { add(it) }
+        box("Eau").performClick()
+        waitForItems("Riz")
+        add("eau")
+        waitForItems("Eau", "Riz")
+        box("Eau").assertIsOff()
     }
 }
