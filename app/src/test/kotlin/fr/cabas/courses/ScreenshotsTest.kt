@@ -1,15 +1,23 @@
 package fr.cabas.courses
 
+import android.app.Activity
+import android.app.Instrumentation.ActivityResult
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToKey
+import androidx.test.espresso.intent.Intents
+import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import com.github.takahirom.roborazzi.captureRoboImage
 import fr.cabas.courses.data.ThemeChoice
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -83,6 +91,16 @@ class ScreenshotsTest : SystemTest() {
         tap(string(R.string.settings))
         see(string(R.string.theme))
         shot("reglages-$suffix")
+        val file = File(app.cacheDir, "cabas-2026-12-29.json")
+        runBlocking { app.backups.export(Uri.fromFile(file)) }
+        Intents.init()
+        Intents.intending(hasAction(Intent.ACTION_OPEN_DOCUMENT))
+            .respondWith(ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(file))))
+        ui.onNode(hasText(string(R.string.import_file))).performScrollTo().performClick()
+        see(string(R.string.import_confirm))
+        ui.waitForIdle()
+        ui.onNode(isDialog()).captureRoboImage("build/ecrans/import-$suffix.png")
+        Intents.release()
     }
 
     private fun seed() = runBlocking {

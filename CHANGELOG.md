@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.5.0 (29 décembre 2026)
+
+- Exporter toutes les données dans un fichier, à l'emplacement de son choix : magasins, listes, catégories, produits et réglages (US-16).
+- Importer un fichier exporté, après confirmation. Un fichier illisible est refusé sans rien modifier (US-17).
+
 ## 0.4.0 (29 décembre 2026)
 
 - Suggestions pendant la frappe : d'abord les produits déjà saisis, puis les produits fournis. En toucher une remplit le nom, il reste à saisir la quantité (US-13).

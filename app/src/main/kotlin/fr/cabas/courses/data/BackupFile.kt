@@ -1,0 +1,111 @@
+package fr.cabas.courses.data
+
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+
+/** Tout ce que contient l'app, sans rien de propre à la base : les identifiants ne servent que dans le fichier. */
+data class Backup(
+    val theme: String?,
+    val categories: List<BackupCategory>,
+    val products: List<BackupProduct>,
+    val stores: List<BackupStore>,
+)
+
+/** Dans l'ordre des listes. */
+data class BackupCategory(val id: Long, val name: String, val icon: String, val color: String)
+
+data class BackupProduct(val name: String, val category: Long?, val lastUsedAt: Long)
+
+data class BackupStore(val name: String, val items: List<BackupItem>)
+
+/** Dans l'ordre d'ajout. */
+data class BackupItem(val name: String, val quantity: String, val checkedAt: Long?)
+
+sealed interface BackupReading {
+    data class Valid(val backup: Backup) : BackupReading
+
+    /** Fichier d'une version plus récente de l'app : le lire à moitié perdrait des données. */
+    data object TooRecent : BackupReading
+
+    data object Unreadable : BackupReading
+}
+
+/**
+ * US-16 et US-17 : format du fichier exporté. Les fichiers déjà exportés doivent rester lisibles :
+ * toute évolution augmente [FORMAT], et [read] continue d'accepter tous les formats précédents.
+ */
+object BackupFile {
+    const val FORMAT = 1
+    private const val APP = "cabas"
+
+    fun write(backup: Backup, appVersion: String): String = JSONObject()
+        .put("app", APP)
+        .put("format", FORMAT)
+        .put("version", appVersion)
+        .put("reglages", JSONObject().putOpt("theme", backup.theme))
+        .put(
+            "categories",
+            array(backup.categories) {
+                JSONObject().put("id", it.id).put("nom", it.name).put("icone", it.icon).put("couleur", it.color)
+            },
+        )
+        .put(
+            "produits",
+            array(backup.products) {
+                JSONObject().put("nom", it.name).putOpt("categorie", it.category).put("saisi", it.lastUsedAt)
+            },
+        )
+        .put(
+            "magasins",
+            array(backup.stores) { store ->
+                JSONObject().put("nom", store.name).put(
+                    "liste",
+                    array(store.items) {
+                        JSONObject().put("nom", it.name).put("quantite", it.quantity).putOpt("coche", it.checkedAt)
+                    },
+                )
+            },
+        )
+        .toString(1)
+
+    fun read(text: String): BackupReading = try {
+        // Certains éditeurs de texte ajoutent une marque invisible au début du fichier.
+        val root = JSONObject(text.removePrefix("\uFEFF"))
+        when {
+            root.getString("app") != APP || root.getInt("format") < 1 -> BackupReading.Unreadable
+            root.getInt("format") > FORMAT -> BackupReading.TooRecent
+            else -> BackupReading.Valid(backup(root))
+        }
+    } catch (_: JSONException) {
+        BackupReading.Unreadable
+    }
+
+    private fun backup(root: JSONObject) = Backup(
+        theme = root.getJSONObject("reglages").optString("theme").ifEmpty { null },
+        categories = root.getJSONArray("categories").objects {
+            BackupCategory(it.getLong("id"), it.name(), it.getString("icone"), it.getString("couleur"))
+        },
+        products = root.getJSONArray("produits").objects {
+            BackupProduct(it.name(), it.longOrNull("categorie"), it.getLong("saisi"))
+        },
+        stores = root.getJSONArray("magasins").objects { store ->
+            BackupStore(
+                store.name(),
+                store.getJSONArray("liste").objects {
+                    BackupItem(it.name(), it.getString("quantite"), it.longOrNull("coche"))
+                },
+            )
+        },
+    )
+
+    private fun <T> array(values: List<T>, transform: (T) -> JSONObject) =
+        JSONArray().apply { values.forEach { put(transform(it)) } }
+
+    private fun <T> JSONArray.objects(transform: (JSONObject) -> T) = (0 until length()).map { transform(getJSONObject(it)) }
+
+    private fun JSONObject.name(): String =
+        getString("nom").also { if (it.isBlank()) throw JSONException("nom vide") }
+
+    private fun JSONObject.longOrNull(name: String): Long? = if (has(name)) getLong(name) else null
+}

@@ -26,6 +26,7 @@ Il faut un JDK 21 et le SDK Android.
 - `app` : interface (Jetpack Compose) et données (Room).
 - `app/src/sharedTest` : tests système, joués sur la JVM et sur émulateur.
 - `app/schemas` : structure de chaque version de la base. Toute modification demande une migration.
+- `BackupFile.kt` : format du fichier exporté. Toute évolution augmente son numéro et garde la lecture des anciens.
 - [Traçabilité des tests et des user stories](docs/tracabilite.md).
 
 Les images des écrans sont produites par `ScreenshotsTest` dans `app/build/ecrans`.

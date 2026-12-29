@@ -170,6 +170,44 @@ interface ProductDao {
     suspend fun save(product: ProductEntity)
 }
 
+/** Lecture et remplacement de toutes les données, pour l'export et l'import. */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM store ORDER BY position, id")
+    suspend fun stores(): List<StoreEntity>
+
+    @Query("SELECT * FROM item ORDER BY position, id")
+    suspend fun items(): List<ItemEntity>
+
+    @Query("SELECT * FROM category ORDER BY position, id")
+    suspend fun categories(): List<CategoryEntity>
+
+    @Query("SELECT * FROM product ORDER BY `key`")
+    suspend fun products(): List<ProductEntity>
+
+    /** Les listes partent avec leurs magasins. */
+    @Query("DELETE FROM store")
+    suspend fun deleteStores()
+
+    @Query("DELETE FROM product")
+    suspend fun deleteProducts()
+
+    @Query("DELETE FROM category")
+    suspend fun deleteCategories()
+
+    @Insert
+    suspend fun insertStore(store: StoreEntity): Long
+
+    @Insert
+    suspend fun insertItems(items: List<ItemEntity>)
+
+    @Insert
+    suspend fun insertCategories(categories: List<CategoryEntity>)
+
+    @Insert
+    suspend fun insertProducts(products: List<ProductEntity>)
+}
+
 @Database(
     entities = [StoreEntity::class, ItemEntity::class, CategoryEntity::class, ProductEntity::class],
     version = 2,
@@ -181,6 +219,8 @@ abstract class CabasDatabase : RoomDatabase() {
     abstract fun items(): ItemDao
 
     abstract fun products(): ProductDao
+
+    abstract fun backup(): BackupDao
 
     companion object {
         const val FILE = "cabas.db"

@@ -102,7 +102,7 @@ fun CabasNavigation(app: CabasApp) {
                 )
             }
             composable(Routes.SETTINGS) { entry ->
-                SettingsScreen(app.theme, onBack = { nav.back(entry) })
+                SettingsScreen(app.theme, app.stores, app.backups, app.scope, onBack = { nav.back(entry) })
             }
         }
     }
