@@ -85,6 +85,23 @@ class DatabaseUpgradeTest {
         db.close()
     }
 
+    @Test
+    fun version3KnowsWhichCategoriesComeWithTheApp() {
+        createFromSchema(version = 2).use {
+            it.execSQL("INSERT INTO category (id, name, icon, color, position) VALUES (4, 'Épicerie', 'bocal', 'peche', 1)")
+            it.execSQL("INSERT INTO product (`key`, name, lastUsedAt, categoryId) VALUES ('riz', 'Riz', 7, 4)")
+        }
+
+        val db = CabasDatabase.open(context, FILE)
+        val query = "SELECT category.name, provided, product.name, lastUsedAt, forgotten FROM product " +
+            "JOIN category ON category.id = categoryId"
+        db.openHelper.writableDatabase.query(query).use {
+            it.moveToFirst()
+            assertEquals(listOf("Épicerie", "1", "Riz", "7", "0"), (0..4).map(it::getString))
+        }
+        db.close()
+    }
+
     /** Recrée la base telle que Room la créait dans cette version, d'après app/schemas. */
     private fun createFromSchema(version: Int): SQLiteDatabase {
         val schema = JSONObject(readSchema(version)).getJSONObject("database")

@@ -40,6 +40,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.cabas.courses.R
 import fr.cabas.courses.ui.common.CardShape
+import fr.cabas.courses.ui.common.CategoryIcon
 import fr.cabas.courses.ui.common.FieldShape
 import fr.cabas.courses.ui.common.FormColumn
 import fr.cabas.courses.ui.common.Header
@@ -57,19 +60,39 @@ import fr.cabas.courses.ui.theme.CabasTheme
 
 private const val LENGTH_MS = 1500
 
-/** Quatre gestes. Chacun se joue une fois à l'ouverture, puis quand on touche sa carte. */
+/** Les gestes, groupés par page. Chacun se joue une fois à l'ouverture, puis quand on touche sa carte. */
 @Composable
 fun GuideScreen(onBack: () -> Unit) {
     Screen {
         Header(stringResource(R.string.guide), onBack)
         FormColumn {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Step(R.string.guide_add, R.string.guide_add_body) { AddPicture(it) }
-                Step(R.string.guide_check, R.string.guide_check_body) { CheckPicture(it) }
-                Step(R.string.guide_edit, R.string.guide_edit_body) { EditPicture(it) }
-                Step(R.string.guide_clear, R.string.guide_clear_body) { ClearPicture(it) }
+            Column(verticalArrangement = Arrangement.spacedBy(40.dp)) {
+                Group(R.string.guide_group_list) {
+                    Step(R.string.guide_add, R.string.guide_add_body) { AddPicture(it) }
+                    Step(R.string.guide_check, R.string.guide_check_body) { CheckPicture(it) }
+                    Step(R.string.guide_edit, R.string.guide_edit_body) { EditPicture(it) }
+                    Step(R.string.guide_clear, R.string.guide_clear_body) { ClearPicture(it) }
+                }
+                Group(R.string.guide_group_categories) {
+                    Step(R.string.guide_categories, R.string.guide_categories_body) { CategoryPicture(it) }
+                }
             }
         }
+    }
+}
+
+/** Les gestes d'une même page de l'app. */
+@Composable
+private fun Group(@StringRes title: Int, steps: @Composable () -> Unit) {
+    Column {
+        Text(
+            stringResource(title),
+            Modifier.padding(bottom = 14.dp).semantics { heading() },
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) { steps() }
     }
 }
 
@@ -88,7 +111,7 @@ private fun Step(@StringRes title: Int, @StringRes body: Int, picture: @Composab
             .card()
             .clip(CardShape)
             .clickable(onClickLabel = stringResource(R.string.guide_replay)) { plays++ }
-            .padding(14.dp),
+            .padding(16.dp),
     ) {
         Box(Modifier.clearAndSetSemantics {}) { picture(time.value) }
         Text(
@@ -191,11 +214,32 @@ private fun ClearPicture(time: Float) {
     }
 }
 
+/** La catégorie se soulève, suit le doigt vers le haut puis vers le bas, et se repose. */
 @Composable
-private fun Picture(content: @Composable RowScope.() -> Unit) {
+private fun CategoryPicture(time: Float) {
+    val colors = CabasTheme.colors
+    val lifted = progress(time, 300, 600) * (1 - progress(time, 1200, LENGTH_MS))
+    Picture(
+        Modifier.graphicsLayer {
+            translationY = (progress(time, 600, 1200) * 10 - 5).dp.toPx() * lifted
+            scaleX = 1f + 0.02f * lifted
+            scaleY = 1f + 0.02f * lifted
+        },
+    ) {
+        CategoryIcon("pomme", "vert", Modifier.padding(horizontal = 12.dp))
+        Text(stringResource(R.string.guide_sample_category), Modifier.weight(1f))
+        Box(Modifier.size(48.dp, 52.dp), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_drag), null, Modifier.size(16.dp, 20.dp), tint = colors.secondary)
+            Finger(time, leaves = 1200)
+        }
+    }
+}
+
+@Composable
+private fun Picture(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val colors = CabasTheme.colors
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .background(colors.background, FieldShape)
             .border(1.dp, colors.line, FieldShape)
@@ -226,9 +270,13 @@ private const val LONG_MS = 1200
 
 /** Le doigt : il se pose, appuie, puis s'en va. En appui long, un halo grandit. */
 @Composable
-private fun BoxScope.Finger(time: Float, start: Dp = 0.dp, long: Boolean = false) {
+private fun BoxScope.Finger(
+    time: Float,
+    start: Dp = 0.dp,
+    long: Boolean = false,
+    leaves: Int = if (long) LONG_MS else TOUCH_MS,
+) {
     val colors = CabasTheme.colors
-    val leaves = if (long) LONG_MS else TOUCH_MS
     val shown = progress(time, 300, 600) * (1 - progress(time, leaves, leaves + 300))
     if (shown == 0f) return
     val halo = if (long) progress(time, 600, LONG_MS) else 0f

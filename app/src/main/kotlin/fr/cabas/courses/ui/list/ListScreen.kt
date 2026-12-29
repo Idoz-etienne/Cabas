@@ -72,6 +72,7 @@ import fr.cabas.core.ListItem
 import fr.cabas.core.ShoppingList
 import fr.cabas.core.Suggestions
 import fr.cabas.courses.R
+import fr.cabas.courses.data.CategoryRepository
 import fr.cabas.courses.data.HelpPreference
 import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.StoreRepository
@@ -99,6 +100,7 @@ private const val SETTLE_MS = 900L
 fun ListScreen(
     stores: StoreRepository,
     repository: ItemRepository,
+    categoryRepository: CategoryRepository,
     help: HelpPreference,
     storeId: Long,
     saving: CoroutineScope,
@@ -125,7 +127,7 @@ fun ListScreen(
     }
 
     LaunchedEffect(storeId) {
-        combine(repository.items(storeId), repository.categories, snapshotFlow { settling }) { items, categories, waiting ->
+        combine(repository.items(storeId), categoryRepository.categories, snapshotFlow { settling }) { items, categories, waiting ->
             ShoppingList.group(items, categories, waiting)
         }.collect { next ->
             // Sans cela, la liste suivrait le premier produit visible quand il descend.
@@ -174,7 +176,7 @@ fun ListScreen(
 
     val bar = rememberAddBarState()
     val known by repository.known.collectAsStateWithLifecycle(initialValue = emptyList())
-    val categories by repository.categories.collectAsStateWithLifecycle(initialValue = emptyList())
+    val categories by categoryRepository.categories.collectAsStateWithLifecycle(initialValue = emptyList())
     val suggestions = remember(bar.search, known, categories, items) {
         Suggestions.find(bar.search, known).map { product ->
             SuggestionRow(

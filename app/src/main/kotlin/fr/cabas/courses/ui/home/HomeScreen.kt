@@ -1,5 +1,7 @@
 package fr.cabas.courses.ui.home
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,6 +51,7 @@ import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.ScreenMargin
 import fr.cabas.courses.ui.common.TextLink
 import fr.cabas.courses.ui.common.card
+import fr.cabas.courses.ui.common.isBigText
 import fr.cabas.courses.ui.theme.BrandFont
 import fr.cabas.courses.ui.theme.CabasTheme
 
@@ -57,6 +60,7 @@ fun HomeScreen(
     repository: StoreRepository,
     onNewStore: () -> Unit,
     onOpenStore: (Long) -> Unit,
+    onCategories: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val stores by repository.stores.collectAsStateWithLifecycle(initialValue = null)
@@ -64,14 +68,25 @@ fun HomeScreen(
     Screen(
         footer = {
             HorizontalDivider(color = colors.line)
-            BigButton(
-                stringResource(R.string.settings),
-                onSettings,
-                Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp),
-                background = colors.chip,
-                color = colors.text,
-                icon = { Icon(painterResource(R.drawable.ic_settings), null, tint = colors.text) },
-            )
+            val categories = @Composable { modifier: Modifier ->
+                FooterButton(R.string.categories, R.drawable.ic_categories, onCategories, modifier)
+            }
+            val settings = @Composable { modifier: Modifier ->
+                FooterButton(R.string.settings, R.drawable.ic_settings, onSettings, modifier)
+            }
+            val place = Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)
+            // En gros texte, les deux ne tiennent plus côte à côte.
+            if (isBigText()) {
+                Column(place, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    categories(Modifier)
+                    settings(Modifier)
+                }
+            } else {
+                Row(place, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    categories(Modifier.weight(1f))
+                    settings(Modifier.weight(1f))
+                }
+            }
         },
     ) {
         Row(
@@ -116,6 +131,19 @@ fun HomeScreen(
             }
         }
     }
+}
+
+@Composable
+private fun FooterButton(@StringRes text: Int, @DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier) {
+    val colors = CabasTheme.colors
+    BigButton(
+        stringResource(text),
+        onClick,
+        modifier,
+        background = colors.chip,
+        color = colors.text,
+        icon = { Icon(painterResource(icon), null, tint = colors.text) },
+    )
 }
 
 @Composable

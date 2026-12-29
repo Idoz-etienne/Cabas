@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 0.6.0 (29 décembre 2026)
+
+Les catégories se règlent à la main.
+
+- Un écran « Catégories », depuis l'accueil. On y crée une catégorie avec son nom, une icône parmi 36 et une couleur (US-14).
+- Toutes les catégories se modifient. Celles qui sont fournies avec l'app ne se suppriment pas (US-14).
+- Leur ordre se change en glissant la poignée, et vaut dans les listes de tous les magasins (US-23).
+- Le mode d'emploi est groupé par page, plus aéré, et parle des catégories.
+- Les fichiers exportés par la 0.5.0 restent lisibles. La 0.5.0 refuse ceux de la 0.6.0, sans rien modifier.
+
 ## 0.5.0 (29 décembre 2026)
 
 - Exporter toutes les données dans un fichier, à l'emplacement de son choix : magasins, listes, catégories, produits et réglages (US-16).

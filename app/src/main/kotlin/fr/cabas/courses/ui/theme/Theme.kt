@@ -62,6 +62,8 @@ private val pastels = mapOf(
     "vert" to Color(0xFFC3E3A1),
 )
 
+val PastelNames: List<String> = pastels.keys.toList()
+
 fun pastel(name: String): Color = pastels[name] ?: pastels.getValue("lavande")
 
 /** Bord d'une gommette : la même couleur, assombrie de 20 %. */

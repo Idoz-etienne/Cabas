@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import fr.cabas.core.NameCheck
 import fr.cabas.courses.R
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.delay
@@ -52,6 +53,13 @@ class Messenger {
     companion object {
         const val DURATION_MS = 5_000L
     }
+}
+
+/** Dit pourquoi un nom est refusé. */
+fun Messenger.explain(check: NameCheck, @StringRes empty: Int) = when (check) {
+    NameCheck.Empty -> show(empty)
+    is NameCheck.Taken -> show(R.string.name_taken, check.existing)
+    is NameCheck.Valid -> Unit
 }
 
 val LocalMessenger = staticCompositionLocalOf<Messenger> { error("Messenger absent") }

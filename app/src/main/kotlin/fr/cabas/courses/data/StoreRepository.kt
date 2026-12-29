@@ -2,7 +2,7 @@ package fr.cabas.courses.data
 
 import androidx.room.withTransaction
 import fr.cabas.core.NameCheck
-import fr.cabas.core.StoreNames
+import fr.cabas.core.UniqueNames
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -17,7 +17,7 @@ class StoreRepository(private val db: CabasDatabase) {
 
     /** Rend l'identifiant du magasin créé, ou la raison du refus. */
     suspend fun create(rawName: String): Pair<Long?, NameCheck> = db.withTransaction {
-        val check = StoreNames.check(rawName, dao.all().map { it.name })
+        val check = UniqueNames.check(rawName, dao.all().map { it.name })
         val id = (check as? NameCheck.Valid)?.let {
             dao.insert(StoreEntity(name = it.name, position = dao.nextPosition()))
         }
@@ -25,7 +25,7 @@ class StoreRepository(private val db: CabasDatabase) {
     }
 
     suspend fun rename(id: Long, rawName: String): NameCheck = db.withTransaction {
-        val check = StoreNames.check(rawName, dao.all().filter { it.id != id }.map { it.name })
+        val check = UniqueNames.check(rawName, dao.all().filter { it.id != id }.map { it.name })
         if (check is NameCheck.Valid) dao.rename(id, check.name)
         check
     }

@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -87,10 +88,16 @@ fun Screen(
     }
 }
 
+/** Texte agrandi dans les réglages du téléphone : ce qui tenait côte à côte passe l'un sous l'autre. */
+@Composable
+fun isBigText(): Boolean = LocalDensity.current.fontScale > 1.2f
+
 /** En-tête identique partout sauf à l'accueil : retour, puis titre et action. */
 @Composable
 fun Header(title: String, onBack: () -> Unit, action: String? = null, onAction: () -> Unit = {}) {
     val colors = CabasTheme.colors
+    // Une action longue couperait le titre en plein mot.
+    val actionBelow = isBigText() && action.orEmpty().length > 12
     Column(
         Modifier
             .fillMaxWidth()
@@ -124,11 +131,13 @@ fun Header(title: String, onBack: () -> Unit, action: String? = null, onAction: 
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (action != null) TextLink(action, onAction, inset = 0)
+            if (action != null && !actionBelow) TextLink(action, onAction, inset = 0)
         }
+        if (action != null && actionBelow) TextLink(action, onAction, inset = 0)
     }
 }
 
+/** [dimmed] : voir [BigButton]. */
 @Composable
 fun TextLink(
     text: String,
@@ -138,9 +147,11 @@ fun TextLink(
     weight: FontWeight = FontWeight.Medium,
     decoration: TextDecoration? = null,
     inset: Int = 12,
+    dimmed: Boolean = false,
 ) {
     Box(
         modifier
+            .alpha(if (dimmed) 0.6f else 1f)
             .clip(FieldShape)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)

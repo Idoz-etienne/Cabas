@@ -4,15 +4,21 @@ import android.app.Activity
 import android.app.Instrumentation.ActivityResult
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -89,12 +95,15 @@ class ScreenshotsTest : SystemTest() {
         shot("nouveau-magasin-$suffix")
         tap(string(R.string.back))
         tap(string(R.string.leave_confirm))
+        categories(suffix)
         tap(string(R.string.settings))
         see(string(R.string.theme))
         shot("reglages-$suffix")
         tap(string(R.string.guide))
         see(string(R.string.guide_edit))
         shot("mode-emploi-$suffix")
+        ui.onNode(hasText(string(R.string.guide_categories))).performScrollTo()
+        shot("mode-emploi-bas-$suffix")
         tap(string(R.string.back))
         see(string(R.string.theme))
         val file = File(app.cacheDir, "cabas-2026-12-29.json")
@@ -107,6 +116,34 @@ class ScreenshotsTest : SystemTest() {
         ui.waitForIdle()
         ui.onNode(isDialog()).captureRoboImage("build/ecrans/import-$suffix.png")
         Intents.release()
+    }
+
+    private fun categories(suffix: String) {
+        tap(string(R.string.categories))
+        see("Traiteur")
+        shot("categories-$suffix")
+        val handle = ui.onNodeWithTag("poignee-1")
+        handle.performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, 16.dp.toPx())) }
+        }
+        shot("categories-deplacement-$suffix")
+        handle.performTouchInput { cancel() }
+        tap("Épicerie")
+        see(string(R.string.delete_category))
+        ui.onNode(hasContentDescription(string(R.string.look)) and hasClickAction()).performClick()
+        shot("categorie-$suffix")
+        ui.onNode(hasText(string(R.string.delete_category))).performScrollTo().performClick()
+        see(string(R.string.delete_category_locked))
+        shot("categorie-bas-$suffix")
+        tap(string(R.string.back))
+        tap(string(R.string.new_category_link))
+        type(R.string.field_name, "Jardin")
+        shot("nouvelle-categorie-$suffix")
+        tap(string(R.string.back))
+        tap(string(R.string.leave_confirm))
+        see(string(R.string.new_category_link))
+        home()
     }
 
     private fun seed() = runBlocking {

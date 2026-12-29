@@ -22,6 +22,7 @@ class BackupTest {
     private val backups = BackupRepository(db, theme, context.contentResolver, "1.2.3")
     private val stores = StoreRepository(db)
     private val items = ItemRepository(db) { 50 }
+    private val categories = CategoryRepository(db)
 
     /** Fichier exporté par la 0.5.0. Ne jamais le modifier : il doit rester lisible par toutes les versions suivantes. */
     private val format1 = """
@@ -44,7 +45,8 @@ class BackupTest {
     fun `US-17 un export au format 1 reste lisible`() = runBlocking<Unit> {
         assertTrue(backups.restore(valid(format1)))
         assertEquals(listOf("Leclerc" to 1, "Marché" to 0), stores.stores.first().map { it.name to it.toBuy })
-        assertEquals(listOf("Jardin", "Épicerie"), items.categories.first().map { it.name })
+        assertEquals(listOf("Jardin", "Épicerie"), categories.categories.first().map { it.name })
+        assertEquals(listOf(false, true), categories.categories.first().map { it.provided })
         val list = items.items(stores.stores.first().first().id).first().sortedBy { it.position }
         assertEquals(listOf("Terreau" to "2 sacs", "Riz" to ""), list.map { it.name to it.quantity })
         assertEquals(listOf(null, 99L), list.map { it.checkedAt })
@@ -61,14 +63,20 @@ class BackupTest {
         items.setChecked(eggs, true)
         items.setCategory(items.items(leclerc).first().single { it.name == "Gadget" }.id, 3)
         stores.create("Marché")
+        val garden = categories.create("Jardin", "plante", "vert").first!!
+        categories.rename(1, "Boire")
+        categories.setOrder(listOf(garden))
+        db.openHelper.writableDatabase.execSQL("UPDATE product SET forgotten = 1 WHERE name = 'Gadget'")
         val before = backups.current()
         val target = file("sauvegarde.json", ByteArray(5_000_000) { 'x'.code.toByte() })
         assertTrue(backups.export(target))
 
         stores.delete(leclerc)
+        categories.delete(garden)
         items.add(stores.create("Biocoop").first!!, "Lait", "")
         assertTrue(backups.restore((backups.read(target) as BackupReading.Valid).backup))
         assertEquals(before, backups.current())
+        assertEquals(listOf("Jardin" to false, "Boire" to true), categories.categories.first().take(2).map { it.name to it.provided })
         assertEquals("sauvegarde.json", backups.fileName(target))
     }
 
@@ -79,7 +87,7 @@ class BackupTest {
             format1.replace("\"nom\":\"Riz\"", "\"nom\":\" \""), format1.replace("\"quantite\":\"2 sacs\"", "\"x\":1"),
         )
         bad.forEach { assertEquals(it, BackupReading.Unreadable, BackupFile.read(it)) }
-        assertEquals(BackupReading.TooRecent, BackupFile.read(format1.replace("\"format\":1", "\"format\":2")))
+        assertEquals(BackupReading.TooRecent, BackupFile.read(format1.replace("\"format\":1", "\"format\":99")))
         assertEquals(BackupReading.Unreadable, backups.read(file("photo.jpg", ByteArray(2_000) { it.toByte() })))
         assertEquals(BackupReading.Unreadable, backups.read(file("video.mp4", ByteArray(11 * 1024 * 1024))))
         assertEquals(BackupReading.Unreadable, backups.read(Uri.fromFile(File(context.cacheDir, "absent.json"))))

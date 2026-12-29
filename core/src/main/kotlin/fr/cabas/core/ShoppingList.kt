@@ -16,7 +16,14 @@ data class ListItem(
 }
 
 /** Une catégorie. [icon] et [color] sont des noms, dessinés par l'interface. */
-data class Category(val id: Long, val name: String, val icon: String, val color: String)
+data class Category(
+    val id: Long,
+    val name: String,
+    val icon: String,
+    val color: String,
+    /** Fournie avec l'app : elle se modifie, mais ne se supprime pas. */
+    val provided: Boolean = false,
+)
 
 /** Une partie de la liste. Sans [category] : les produits non classés. [done] : tout y est pris. */
 data class ListGroup(val category: Category?, val items: List<ListItem>, val done: Boolean)

@@ -1,5 +1,6 @@
 package fr.cabas.courses.data
 
+import fr.cabas.core.Catalogue
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -13,9 +14,9 @@ data class Backup(
 )
 
 /** Dans l'ordre des listes. */
-data class BackupCategory(val id: Long, val name: String, val icon: String, val color: String)
+data class BackupCategory(val id: Long, val name: String, val icon: String, val color: String, val provided: Boolean)
 
-data class BackupProduct(val name: String, val category: Long?, val lastUsedAt: Long)
+data class BackupProduct(val name: String, val category: Long?, val lastUsedAt: Long, val forgotten: Boolean)
 
 data class BackupStore(val name: String, val items: List<BackupItem>)
 
@@ -34,10 +35,13 @@ sealed interface BackupReading {
 /**
  * US-16 et US-17 : format du fichier exporté. Les fichiers déjà exportés doivent rester lisibles :
  * toute évolution augmente [FORMAT], et [read] continue d'accepter tous les formats précédents.
+ *
+ * Format 2 (0.6.0) : « origine » pour une catégorie fournie avec l'app, « oublie » pour un produit oublié.
  */
 object BackupFile {
-    const val FORMAT = 1
+    const val FORMAT = 2
     private const val APP = "cabas"
+    private val providedNames = Catalogue.categories.map { it.name }.toSet()
 
     fun write(backup: Backup, appVersion: String): String = JSONObject()
         .put("app", APP)
@@ -48,12 +52,14 @@ object BackupFile {
             "categories",
             array(backup.categories) {
                 JSONObject().put("id", it.id).put("nom", it.name).put("icone", it.icon).put("couleur", it.color)
+                    .put("origine", it.provided)
             },
         )
         .put(
             "produits",
             array(backup.products) {
                 JSONObject().put("nom", it.name).putOpt("categorie", it.category).put("saisi", it.lastUsedAt)
+                    .apply { if (it.forgotten) put("oublie", true) }
             },
         )
         .put(
@@ -84,10 +90,12 @@ object BackupFile {
     private fun backup(root: JSONObject) = Backup(
         theme = root.getJSONObject("reglages").optString("theme").ifEmpty { null },
         categories = root.getJSONArray("categories").objects {
-            BackupCategory(it.getLong("id"), it.name(), it.getString("icone"), it.getString("couleur"))
+            // Au format 1, rien ne le dit : c'est le nom qui fait foi, on ne pouvait pas encore le changer.
+            val provided = if (root.getInt("format") == 1) it.name() in providedNames else it.getBoolean("origine")
+            BackupCategory(it.getLong("id"), it.name(), it.getString("icone"), it.getString("couleur"), provided)
         },
         products = root.getJSONArray("produits").objects {
-            BackupProduct(it.name(), it.longOrNull("categorie"), it.getLong("saisi"))
+            BackupProduct(it.name(), it.longOrNull("categorie"), it.getLong("saisi"), it.optBoolean("oublie"))
         },
         stores = root.getJSONArray("magasins").objects { store ->
             BackupStore(

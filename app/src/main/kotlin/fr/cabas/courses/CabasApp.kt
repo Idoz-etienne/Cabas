@@ -4,6 +4,7 @@ import android.app.Application
 import fr.cabas.core.Clock
 import fr.cabas.courses.data.BackupRepository
 import fr.cabas.courses.data.CabasDatabase
+import fr.cabas.courses.data.CategoryRepository
 import fr.cabas.courses.data.HelpPreference
 import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.StoreRepository
@@ -20,6 +21,7 @@ class CabasApp : Application() {
     val help by lazy { HelpPreference(this) }
     val database by lazy { CabasDatabase.open(this) }
     val stores by lazy { StoreRepository(database) }
+    val categories by lazy { CategoryRepository(database) }
     val items by lazy { ItemRepository(database, Clock.System) }
     val backups by lazy { BackupRepository(database, theme, contentResolver, BuildConfig.VERSION_NAME) }
 }

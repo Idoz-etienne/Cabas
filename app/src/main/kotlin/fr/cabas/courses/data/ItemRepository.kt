@@ -2,7 +2,6 @@ package fr.cabas.courses.data
 
 import androidx.room.withTransaction
 import fr.cabas.core.AddDecision
-import fr.cabas.core.Category
 import fr.cabas.core.Classifier
 import fr.cabas.core.Clock
 import fr.cabas.core.KnownProduct
@@ -18,11 +17,6 @@ import kotlinx.coroutines.flow.map
 class ItemRepository(private val db: CabasDatabase, private val clock: Clock) {
     private val dao = db.items()
     private val products = db.products()
-
-    /** Dans l'ordre choisi, le même pour tous les magasins. */
-    val categories: Flow<List<Category>> = products.categories()
-        .map { rows -> rows.map { Category(it.id, it.name, it.icon, it.color) } }
-        .distinctUntilChanged()
 
     /** US-13 : tous les produits que l'app peut suggérer. */
     val known: Flow<List<KnownProduct>> = products.all()

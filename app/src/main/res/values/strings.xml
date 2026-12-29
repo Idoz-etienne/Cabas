@@ -41,7 +41,7 @@
     <string name="store_name_empty">Donnez un nom au magasin</string>
     <string name="name_taken">«\u00A0%1$s\u00A0» existe déjà</string>
     <string name="delete_store">Supprimer le magasin</string>
-    <string name="delete_store_title">Supprimer %1$s\u00A0?</string>
+    <string name="delete_title">Supprimer %1$s\u00A0?</string>
     <string name="delete_store_empty">Sa liste est vide.</string>
     <plurals name="delete_store_body">
         <item quantity="one">Sa liste sera perdue\u00A0: %1$d produit, dont %2$d à acheter.</item>
@@ -96,6 +96,78 @@
     <string name="delete_item_body">Ce produit quittera la liste %1$s.</string>
     <string name="delete_item_body_quantity">Ce produit et sa quantité (%2$s) quitteront la liste %1$s.</string>
 
+    <!-- Catégories -->
+    <string name="categories">Catégories</string>
+    <string name="new_category_link">+ Nouvelle catégorie</string>
+    <string name="new_category">Nouvelle catégorie</string>
+    <string name="category_name_hint">Ex.\u00A0: Jardin</string>
+    <string name="category_name_empty">Donnez un nom à la catégorie</string>
+    <plurals name="product_count">
+        <item quantity="one">%d produit</item>
+        <item quantity="many">%d produits</item>
+        <item quantity="other">%d produits</item>
+    </plurals>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
+    <string name="look">Icône et couleur</string>
+    <string name="look_change">Changer</string>
+    <string name="look_changed">Icône modifiée</string>
+    <string name="delete_category">Supprimer la catégorie</string>
+    <string name="delete_category_locked">Cette catégorie est fournie avec l’app\u00A0: elle ne se supprime pas. Vous pouvez la renommer.</string>
+    <string name="delete_category_empty">Rien ne sera effacé de vos listes.</string>
+    <plurals name="delete_category_body">
+        <item quantity="one">%d produit n’aura plus de catégorie. Rien ne sera effacé de vos listes.</item>
+        <item quantity="many">%d produits n’auront plus de catégorie. Rien ne sera effacé de vos listes.</item>
+        <item quantity="other">%d produits n’auront plus de catégorie. Rien ne sera effacé de vos listes.</item>
+    </plurals>
+
+    <!-- Couleurs et icônes des catégories -->
+    <string name="color_bleu">Bleu</string>
+    <string name="color_lavande">Lavande</string>
+    <string name="color_peche">Pêche</string>
+    <string name="color_jaune">Jaune</string>
+    <string name="color_rose">Rose</string>
+    <string name="color_aqua">Aqua</string>
+    <string name="color_sable">Sable</string>
+    <string name="color_mauve">Mauve</string>
+    <string name="color_vert">Vert</string>
+    <string name="icon_pomme">Pomme</string>
+    <string name="icon_poulet">Poulet</string>
+    <string name="icon_saucisson">Saucisson</string>
+    <string name="icon_poisson">Poisson</string>
+    <string name="icon_fromage">Fromage</string>
+    <string name="icon_lait">Bouteille de lait</string>
+    <string name="icon_pain">Pain</string>
+    <string name="icon_bocal">Bocal</string>
+    <string name="icon_verre">Verre</string>
+    <string name="icon_flocon">Flocon</string>
+    <string name="icon_savon">Savon et bulles</string>
+    <string name="icon_carotte">Carotte</string>
+    <string name="icon_gateau">Gâteau</string>
+    <string name="icon_tasse">Tasse</string>
+    <string name="icon_oeuf">Œuf</string>
+    <string name="icon_plat">Plat sous cloche</string>
+    <string name="icon_plante">Plante</string>
+    <string name="icon_patte">Patte</string>
+    <string name="icon_biberon">Biberon</string>
+    <string name="icon_croix">Croix</string>
+    <string name="icon_maison">Maison</string>
+    <string name="icon_marteau">Marteau</string>
+    <string name="icon_rouleau">Rouleau de peinture</string>
+    <string name="icon_scie">Scie</string>
+    <string name="icon_cle">Clé plate</string>
+    <string name="icon_engrenage">Engrenage</string>
+    <string name="icon_ecrou">Écrou</string>
+    <string name="icon_ampoule">Ampoule</string>
+    <string name="icon_prise">Prise</string>
+    <string name="icon_eclair">Éclair</string>
+    <string name="icon_voiture">Voiture</string>
+    <string name="icon_velo">Vélo</string>
+    <string name="icon_haltere">Haltère</string>
+    <string name="icon_ballon">Ballon</string>
+    <string name="icon_tshirt">T-shirt</string>
+    <string name="icon_crayon">Crayon</string>
+
     <!-- Réglages -->
     <string name="help">Aide</string>
     <string name="theme">Thème</string>
@@ -128,6 +200,8 @@
     <!-- Mode d’emploi -->
     <string name="guide">Mode d’emploi</string>
     <string name="guide_replay">Revoir le geste</string>
+    <string name="guide_group_list">Dans la liste d’un magasin</string>
+    <string name="guide_group_categories">Dans l’écran Catégories</string>
     <string name="guide_add">Ajouter</string>
     <string name="guide_add_body">Écrivez le produit en bas de la liste, avec une quantité si besoin, puis touchez «\u00A0+\u00A0».</string>
     <string name="guide_check">Cocher</string>
@@ -136,6 +210,9 @@
     <string name="guide_edit_body">Gardez le doigt appuyé sur un produit. Sa page s’ouvre.</string>
     <string name="guide_clear">Après les courses</string>
     <string name="guide_clear_body">Touchez ce bouton en bas de la liste. Les autres magasins ne changent pas.</string>
+    <string name="guide_categories">Ranger les catégories</string>
+    <string name="guide_categories_body">À l’accueil, touchez «\u00A0Catégories\u00A0». Vous pouvez changer leur ordre ou en créer.</string>
+    <string name="guide_sample_category">Fruits et légumes</string>
     <string name="guide_sample_name">Tomates</string>
     <string name="guide_sample_quantity">1\u00A0kg</string>
     <string name="guide_sample_opened">Sa page s’ouvre</string>
