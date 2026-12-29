@@ -49,6 +49,44 @@
         <item quantity="other">Sa liste sera perdue\u00A0: %1$d produits, dont %2$d à acheter.</item>
     </plurals>
 
+    <!-- Liste -->
+    <string name="edit">Modifier</string>
+    <string name="list_empty">La liste est vide. Notez un premier produit juste en dessous.</string>
+    <string name="back_home">Bon retour à la maison.</string>
+    <string name="add_product">Ajouter un produit</string>
+    <string name="quantity">Quantité</string>
+    <string name="add">Ajouter</string>
+    <string name="already_in_list">%1$s\u00A0: déjà dans la liste</string>
+    <string name="back_to_buy">De nouveau à acheter\u00A0: %1$s</string>
+    <string name="clear_none">Supprimer les produits cochés</string>
+    <string name="clear_none_why">Aucun produit coché. Cochez d’abord ceux que vous avez pris.</string>
+    <plurals name="clear_checked">
+        <item quantity="one">Supprimer le produit coché</item>
+        <item quantity="many">Supprimer les %d produits cochés</item>
+        <item quantity="other">Supprimer les %d produits cochés</item>
+    </plurals>
+    <plurals name="clear_title">
+        <item quantity="one">Supprimer %d produit coché\u00A0?</item>
+        <item quantity="many">Supprimer %d produits cochés\u00A0?</item>
+        <item quantity="other">Supprimer %d produits cochés\u00A0?</item>
+    </plurals>
+    <plurals name="clear_body">
+        <item quantity="one">Il quittera la liste %1$s. Les autres magasins ne changent pas.</item>
+        <item quantity="many">Ils quitteront la liste %1$s. Les autres magasins ne changent pas.</item>
+        <item quantity="other">Ils quitteront la liste %1$s. Les autres magasins ne changent pas.</item>
+    </plurals>
+
+    <!-- Produit -->
+    <string name="product">Produit</string>
+    <string name="quantity_optional">Quantité (facultatif)</string>
+    <string name="quantity_hint">Ex.\u00A0: 1 kg, 6 briques</string>
+    <string name="quantity_changed">Quantité modifiée</string>
+    <string name="product_name_empty">Donnez un nom au produit</string>
+    <string name="delete_item">Supprimer de la liste</string>
+    <string name="delete_item_title">Supprimer «\u00A0%1$s\u00A0»\u00A0?</string>
+    <string name="delete_item_body">Ce produit quittera la liste %1$s.</string>
+    <string name="delete_item_body_quantity">Ce produit et sa quantité (%2$s) quitteront la liste %1$s.</string>
+
     <!-- Réglages -->
     <string name="theme">Thème</string>
     <string name="theme_phone">Comme le téléphone</string>

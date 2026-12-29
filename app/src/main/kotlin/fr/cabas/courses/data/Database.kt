@@ -11,6 +11,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "store")
@@ -91,6 +93,33 @@ interface StoreDao {
     suspend fun delete(id: Long)
 }
 
+@Dao
+interface ItemDao {
+    @Query("SELECT * FROM item WHERE storeId = :storeId")
+    fun watch(storeId: Long): Flow<List<ItemEntity>>
+
+    @Query("SELECT * FROM item WHERE storeId = :storeId")
+    suspend fun all(storeId: Long): List<ItemEntity>
+
+    @Query("SELECT * FROM item WHERE id = :id")
+    suspend fun get(id: Long): ItemEntity?
+
+    @Insert
+    suspend fun insert(item: ItemEntity): Long
+
+    @Update
+    suspend fun update(item: ItemEntity)
+
+    @Query("DELETE FROM item WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM item WHERE storeId = :storeId AND checkedAt IS NOT NULL")
+    suspend fun deleteChecked(storeId: Long)
+
+    @Upsert
+    suspend fun remember(product: ProductEntity)
+}
+
 @Database(
     entities = [StoreEntity::class, ItemEntity::class, ProductEntity::class],
     version = 1,
@@ -98,6 +127,8 @@ interface StoreDao {
 )
 abstract class CabasDatabase : RoomDatabase() {
     abstract fun stores(): StoreDao
+
+    abstract fun items(): ItemDao
 
     companion object {
         const val FILE = "cabas.db"

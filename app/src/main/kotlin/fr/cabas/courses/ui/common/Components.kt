@@ -1,6 +1,7 @@
 package fr.cabas.courses.ui.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -156,6 +157,7 @@ fun BigButton(
     background: Color = CabasTheme.colors.button,
     color: Color = CabasTheme.colors.onButton,
     dimmed: Boolean = false,
+    border: Color = Color.Transparent,
     icon: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -164,6 +166,7 @@ fun BigButton(
             .alpha(if (dimmed) 0.45f else 1f)
             .clip(ButtonShape)
             .background(background)
+            .border(1.dp, border, ButtonShape)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 52.dp)
             .padding(horizontal = 14.dp, vertical = 6.dp),

@@ -5,8 +5,12 @@ Les tests système (`SystemTest`) pilotent la vraie app. Ils passent sur la JVM 
 | US | Tests unitaires | Tests système |
 | --- | --- | --- |
 | US-01 Créer un magasin | `StoreNamesTest` | `StoresSystemTest.us01_*` |
-| US-02 Voir ce qu'il reste à acheter | `StoreRepositoryTest` | avec les listes (0.2.0) |
+| US-02 Voir ce qu'il reste à acheter | `StoreRepositoryTest` | `ListSystemTest.us02_*` |
 | US-03 Renommer, supprimer un magasin | `StoreNamesTest`, `StoreRepositoryTest` | `StoresSystemTest.us03_*` |
+| US-04 Ajouter des produits | `ShoppingListTest` | `ListSystemTest.us04_*` |
+| US-05 Cocher, décocher | `ShoppingListTest`, `ItemRepositoryTest` | `ListSystemTest.us05_*` |
+| US-06 Corriger, supprimer un produit | `ShoppingListTest`, `ItemRepositoryTest` | `ListSystemTest.us06_*` |
+| US-07 Supprimer les cochés | `ItemRepositoryTest` | `ListSystemTest.us07_*` |
 | US-08 Thème | | `SettingsSystemTest.us08_*` |
 
 Hors user stories :
@@ -14,4 +18,4 @@ Hors user stories :
 | Sujet | Tests |
 | --- | --- |
 | Une mise à jour garde les données | `DatabaseUpgradeTest` |
-| Les données restent après fermeture | `StoreRepositoryTest`, `StoresSystemTest.storesSurviveRecreation` |
+| Les données restent après fermeture | `StoreRepositoryTest`, `ItemRepositoryTest`, `StoresSystemTest.storesSurviveRecreation`, `ListSystemTest.theListSurvivesRecreation` |

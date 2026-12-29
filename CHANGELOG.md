@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 0.2.0 (29 décembre 2026)
+
+Les listes : on peut faire de vraies courses, sans catégories pour l'instant.
+
+- Ajouter des produits à la suite, avec une quantité, depuis le pied d'écran (US-04).
+- Cocher et décocher : un produit coché descend, puis retrouve sa place s'il est décoché (US-05).
+- Corriger ou supprimer un produit depuis sa page (US-06).
+- Supprimer d'un coup les produits cochés d'un magasin (US-07).
+- Le nombre de produits à acheter suit les cases (US-02).
+
 ## 0.1.0 (29 décembre 2026)
 
 Première version installable : le socle de l'app et les magasins. Les listes arrivent avec la 0.2.0.
