@@ -73,6 +73,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: ./gradlew :app:connectedDebugAndroidTest
+      - name: Écrire les échecs dans le journal
+        if: failure()
+        run: |
+          find app/build/outputs/androidTest-results -name '*.xml' -print0 |
+            xargs -0 -r grep -h -A 12 -E '<failure|<error' | cut -c 1-600 || true
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

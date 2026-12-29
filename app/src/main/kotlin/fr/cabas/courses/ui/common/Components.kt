@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import fr.cabas.courses.R
 import fr.cabas.courses.ui.theme.CabasTheme
 
@@ -238,9 +239,10 @@ fun ConfirmDialog(
     val colors = CabasTheme.colors
     // Le clavier ne doit pas rester ouvert derrière la question.
     val focus = LocalFocusManager.current
-    Dialog(onDismissRequest = onCancel) {
+    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier
+                .padding(24.dp)
                 .fillMaxWidth()
                 .background(colors.card, RoundedCornerShape(24.dp))
                 .verticalScroll(rememberScrollState())

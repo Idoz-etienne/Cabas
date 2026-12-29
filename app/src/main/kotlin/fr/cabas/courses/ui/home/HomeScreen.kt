@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -98,13 +97,14 @@ fun HomeScreen(
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = ScreenMargin),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     pluralStringResource(R.plurals.store_count, list.size, list.size),
+                    Modifier.weight(1f),
                     fontSize = 15.sp,
                     color = colors.secondary,
                 )
-                Spacer(Modifier.weight(1f))
                 TextLink(stringResource(R.string.new_store_link), onNewStore, inset = 0)
             }
             LazyColumn(
