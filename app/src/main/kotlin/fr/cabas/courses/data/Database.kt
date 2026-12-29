@@ -154,11 +154,17 @@ interface ProductDao {
     @Query("SELECT * FROM category ORDER BY position, id")
     fun categories(): Flow<List<CategoryEntity>>
 
+    @Query("SELECT * FROM product")
+    fun all(): Flow<List<ProductEntity>>
+
     @Query("SELECT * FROM product WHERE `key` = :key")
     suspend fun get(key: String): ProductEntity?
 
     @Query("SELECT * FROM product WHERE categoryId IS NOT NULL")
     suspend fun classified(): List<ProductEntity>
+
+    @Query("UPDATE product SET categoryId = :category WHERE `key` = :key")
+    suspend fun setCategory(key: String, category: Long?)
 
     @Upsert
     suspend fun save(product: ProductEntity)

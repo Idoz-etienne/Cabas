@@ -1,7 +1,9 @@
 package fr.cabas.courses
 
 import androidx.compose.ui.test.hasScrollToKeyAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -45,9 +47,18 @@ class ScreenshotsTest : SystemTest() {
         see("Pain de campagne")
         shot("liste-depliee-$suffix")
         ui.onNode(hasScrollToKeyAction()).performScrollToIndex(0)
+        type(R.string.add_product, "tom")
+        see(string(R.string.suggestion_in_list))
+        shot("suggestions-$suffix")
+        type(R.string.add_product, "")
+        gone(string(R.string.suggestion_in_list))
         tap("Tomates")
         see(string(R.string.delete_item))
         shot("produit-$suffix")
+        tap("Fruits et légumes")
+        see("Traiteur")
+        shot("produit-categorie-$suffix")
+        ui.onNode(isSelectable() and hasText("Fruits et légumes")).performClick()
         tap(string(R.string.delete_item))
         see(string(R.string.delete))
         ui.waitForIdle()

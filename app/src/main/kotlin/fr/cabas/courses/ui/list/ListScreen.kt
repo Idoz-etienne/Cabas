@@ -68,6 +68,7 @@ import fr.cabas.core.Category
 import fr.cabas.core.ListGroup
 import fr.cabas.core.ListItem
 import fr.cabas.core.ShoppingList
+import fr.cabas.core.Suggestions
 import fr.cabas.courses.R
 import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.StoreRepository
@@ -89,7 +90,7 @@ import kotlinx.coroutines.launch
 /** Rien ne bouge sous le doigt tant que les appuis s'enchaînent. */
 private const val SETTLE_MS = 900L
 
-/** US-04, US-05, US-07, US-10 et US-12 */
+/** US-04, US-05, US-07, US-10, US-12 et US-13 */
 @Composable
 fun ListScreen(
     stores: StoreRepository,
@@ -159,7 +160,23 @@ fun ListScreen(
     val checked = items.orEmpty().count { it.checked }
     val allTaken = !items.isNullOrEmpty() && items.all { it.checked && it.id !in settling }
 
-    Screen(footer = { AddBar(::add) }) {
+    val bar = rememberAddBarState()
+    val known by repository.known.collectAsStateWithLifecycle(initialValue = emptyList())
+    val categories by repository.categories.collectAsStateWithLifecycle(initialValue = emptyList())
+    val suggestions = remember(bar.search, known, categories, items) {
+        Suggestions.find(bar.search, known).map { product ->
+            SuggestionRow(
+                product,
+                categories.firstOrNull { it.id == product.categoryId },
+                items?.firstOrNull { it.key == product.key },
+            )
+        }
+    }
+
+    Screen(
+        footer = { AddBar(bar, ::add) },
+        aboveFooter = { SuggestionPanel(suggestions, bar::pick, Modifier.align(Alignment.BottomCenter)) },
+    ) {
         Header(store?.name.orEmpty(), onBack, stringResource(R.string.edit), onEditStore)
         when {
             groups == null || items == null -> Unit

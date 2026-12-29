@@ -5,6 +5,7 @@ import fr.cabas.core.AddDecision
 import fr.cabas.core.Category
 import fr.cabas.core.Classifier
 import fr.cabas.core.Clock
+import fr.cabas.core.KnownProduct
 import fr.cabas.core.ListItem
 import fr.cabas.core.NameCheck
 import fr.cabas.core.Names
@@ -21,6 +22,11 @@ class ItemRepository(private val db: CabasDatabase, private val clock: Clock) {
     /** Dans l'ordre choisi, le même pour tous les magasins. */
     val categories: Flow<List<Category>> = products.categories()
         .map { rows -> rows.map { Category(it.id, it.name, it.icon, it.color) } }
+        .distinctUntilChanged()
+
+    /** US-13 : tous les produits que l'app peut suggérer. */
+    val known: Flow<List<KnownProduct>> = products.all()
+        .map { rows -> rows.map { KnownProduct(it.key, it.name, it.categoryId, it.lastUsedAt) } }
         .distinctUntilChanged()
 
     fun items(storeId: Long): Flow<List<ListItem>> =
@@ -79,6 +85,11 @@ class ItemRepository(private val db: CabasDatabase, private val clock: Clock) {
 
     suspend fun setQuantity(id: Long, quantity: String) = db.withTransaction {
         dao.get(id)?.let { dao.update(it.copy(quantity = quantity.trim())) }
+    }
+
+    /** US-11 : la catégorie est celle du produit, dans tous les magasins. Vide : aucune. */
+    suspend fun setCategory(id: Long, category: Long?) = db.withTransaction {
+        dao.get(id)?.let { products.setCategory(it.productKey, category) }
     }
 
     suspend fun delete(id: Long) = dao.delete(id)

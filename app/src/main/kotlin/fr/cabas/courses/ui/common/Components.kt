@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -66,6 +67,7 @@ val ScreenMargin = 20.dp
 fun Screen(
     modifier: Modifier = Modifier,
     footer: @Composable () -> Unit = {},
+    aboveFooter: @Composable BoxScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -77,6 +79,7 @@ fun Screen(
         Box(Modifier.weight(1f)) {
             Column(Modifier.fillMaxSize(), content = content)
             MessageBar(Modifier.align(Alignment.BottomCenter))
+            aboveFooter()
         }
         Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
             footer()
