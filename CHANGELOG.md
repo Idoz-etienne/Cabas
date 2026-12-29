@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.7.0 (29 décembre 2026)
+
+- La page d'une catégorie montre ses produits. Un même champ sert à chercher et à ajouter ; un produit rangé ailleurs est déplacé après confirmation (US-15).
+- « Retirer » un produit : il n'est plus proposé, mais reste dans les listes. Une barre permet d'annuler (US-15).
+- Toucher un produit ouvre sa page : le nom et la catégorie y changent pour tous les magasins (US-15).
+- « Produits sans catégorie », en bas de l'écran Catégories : ranger ou oublier ceux que l'app n'a pas reconnus (US-24).
+
 ## 0.6.0 (29 décembre 2026)
 
 Les catégories se règlent à la main.

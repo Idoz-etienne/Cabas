@@ -1,5 +1,6 @@
 package fr.cabas.courses.ui
 
+import android.net.Uri
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,6 +19,8 @@ import fr.cabas.courses.CabasApp
 import fr.cabas.courses.ui.category.CategoriesScreen
 import fr.cabas.courses.ui.category.EditCategoryScreen
 import fr.cabas.courses.ui.category.NewCategoryScreen
+import fr.cabas.courses.ui.category.NoCategoryScreen
+import fr.cabas.courses.ui.category.ProductScreen
 import fr.cabas.courses.ui.common.LocalMessenger
 import fr.cabas.courses.ui.common.Messenger
 import fr.cabas.courses.ui.home.HomeScreen
@@ -37,6 +40,8 @@ private object Routes {
     const val CATEGORIES = "categories"
     const val NEW_CATEGORY = "nouvelle-categorie"
     const val CATEGORY = "categorie/{id}"
+    const val NO_CATEGORY = "sans-categorie"
+    const val PRODUCT = "produit/{key}?ranger={placing}"
     const val SETTINGS = "reglages"
     const val GUIDE = "mode-emploi"
 
@@ -47,6 +52,8 @@ private object Routes {
     fun store(id: Long) = "magasin/$id"
 
     fun category(id: Long) = "categorie/$id"
+
+    fun product(key: String, placing: Boolean) = "produit/${Uri.encode(key)}?ranger=$placing"
 }
 
 private val idArgument = listOf(navArgument("id") { type = NavType.LongType })
@@ -119,17 +126,52 @@ fun CabasNavigation(app: CabasApp) {
             composable(Routes.CATEGORIES) { entry ->
                 CategoriesScreen(
                     app.categories,
+                    app.products,
                     app.scope,
                     onBack = { nav.back(entry) },
                     onNew = { nav.open(entry, Routes.NEW_CATEGORY) },
                     onOpen = { nav.open(entry, Routes.category(it)) },
+                    onNoCategory = { nav.open(entry, Routes.NO_CATEGORY) },
                 )
             }
             composable(Routes.NEW_CATEGORY) { entry ->
                 NewCategoryScreen(app.categories, onBack = { nav.back(entry) })
             }
             composable(Routes.CATEGORY, idArgument) { entry ->
-                EditCategoryScreen(app.categories, entry.routeId, app.scope, onBack = { nav.back(entry) })
+                EditCategoryScreen(
+                    app.categories,
+                    app.items,
+                    app.products,
+                    entry.routeId,
+                    app.scope,
+                    onBack = { nav.back(entry) },
+                    onOpenProduct = { nav.open(entry, Routes.product(it, placing = false)) },
+                )
+            }
+            composable(Routes.NO_CATEGORY) { entry ->
+                NoCategoryScreen(
+                    app.products,
+                    app.scope,
+                    onBack = { nav.back(entry) },
+                    onOpenProduct = { nav.open(entry, Routes.product(it, placing = true)) },
+                )
+            }
+            composable(
+                Routes.PRODUCT,
+                listOf(
+                    navArgument("key") { type = NavType.StringType },
+                    navArgument("placing") { type = NavType.BoolType },
+                ),
+            ) { entry ->
+                ProductScreen(
+                    app.products,
+                    app.items,
+                    app.categories,
+                    entry.arguments!!.getString("key")!!,
+                    entry.arguments!!.getBoolean("placing"),
+                    app.scope,
+                    onBack = { nav.back(entry) },
+                )
             }
             composable(Routes.SETTINGS) { entry ->
                 SettingsScreen(

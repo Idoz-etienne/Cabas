@@ -56,10 +56,11 @@ fun CategoryPicker(
     current: Category?,
     onPick: (Category?) -> Unit,
     modifier: Modifier = Modifier,
+    startOpen: Boolean = false,
 ) {
     val colors = CabasTheme.colors
     val focus = LocalFocusManager.current
-    var open by rememberSaveable { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(startOpen) }
     val turn by animateFloatAsState(if (open) 180f else 0f, tween(300))
     val whole = remember { BringIntoViewRequester() }
     val state = stringResource(if (open) R.string.unfolded else R.string.folded)

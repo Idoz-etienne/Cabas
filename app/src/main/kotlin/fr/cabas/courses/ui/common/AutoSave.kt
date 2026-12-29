@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -28,6 +29,7 @@ class AutoSaveState(
 ) {
     var text by textState
     private var sent = initial
+    private var saving: Job? = null
     internal var commit: suspend (String) -> String = { it }
 
     /** Enregistre si besoin. [commit] rend la valeur réellement gardée, l'ancienne en cas de refus. */
@@ -35,13 +37,19 @@ class AutoSaveState(
         val value = text
         if (value == sent) return
         sent = value
-        scope.launch {
+        saving = scope.launch {
             val kept = commit(value)
             if (text == value) {
                 text = kept
                 sent = kept
             }
         }
+    }
+
+    /** Attend que tout soit enregistré. */
+    suspend fun settle() {
+        flush()
+        saving?.join()
     }
 
     internal fun follow(saved: String) {

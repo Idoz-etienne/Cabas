@@ -130,12 +130,33 @@ class ScreenshotsTest : SystemTest() {
         shot("categories-deplacement-$suffix")
         handle.performTouchInput { cancel() }
         tap("Épicerie")
-        see(string(R.string.delete_category))
+        see(string(R.string.products_search_or_add))
         ui.onNode(hasContentDescription(string(R.string.look)) and hasClickAction()).performClick()
         shot("categorie-$suffix")
-        ui.onNode(hasText(string(R.string.delete_category))).performScrollTo().performClick()
+        val list = ui.onNode(hasScrollToKeyAction())
+        list.performScrollToKey("supprimer")
+        tap(string(R.string.delete_category))
         see(string(R.string.delete_category_locked))
         shot("categorie-bas-$suffix")
+        list.performScrollToKey("recherche")
+        type(R.string.products_search_or_add, "riz")
+        see(string(R.string.product_remove))
+        shot("categorie-recherche-$suffix")
+        type(R.string.products_search_or_add, "camembert")
+        see(string(R.string.product_move, "Camembert"))
+        shot("categorie-deplacer-$suffix")
+        tap(string(R.string.back))
+        see(string(R.string.no_category_products))
+        ui.onNode(hasText(string(R.string.no_category_products)) and hasClickAction()).performScrollTo()
+        shot("categories-bas-$suffix")
+        tap(string(R.string.no_category_products))
+        see(string(R.string.no_category_help))
+        shot("sans-categorie-$suffix")
+        tap("Cadeau pour Paul")
+        see(string(R.string.category_everywhere))
+        shot("ranger-$suffix")
+        tap(string(R.string.back))
+        see(string(R.string.no_category_help))
         tap(string(R.string.back))
         tap(string(R.string.new_category_link))
         type(R.string.field_name, "Jardin")
@@ -162,6 +183,7 @@ class ScreenshotsTest : SystemTest() {
             "Comté" to "300 g",
             "Café moulu" to "2 paquets",
             "Cadeau pour Paul" to "",
+            "Pein de mie" to "",
         )
         listOf(2, 5).forEach { app.items.setChecked(leclerc[it], true) }
         store("Pharmacie", "Pansements" to "", "Paracétamol" to "2 boîtes", "Dentifrice" to "")
