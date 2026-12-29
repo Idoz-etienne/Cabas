@@ -9,6 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -53,10 +53,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -439,16 +440,21 @@ private fun ItemRow(
             .fillMaxWidth()
             .clip(CardShape)
             .background(colors.card)
+            // Toute la ligne coche. L'appui long, avec sa vibration, ouvre la page du produit.
+            .combinedClickable(
+                role = Role.Checkbox,
+                onLongClickLabel = stringResource(R.string.edit),
+                onLongClick = onOpen,
+                onClick = onToggle,
+            )
+            .semantics { toggleableState = ToggleableState(item.checked) }
             .heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CheckBox(item, onToggle)
+        CheckBox(item.checked)
         Row(
             Modifier
                 .weight(1f)
-                .clip(CardShape)
-                .clickable(role = Role.Button, onClick = onOpen)
-                .heightIn(min = 56.dp)
                 .padding(start = 2.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -477,26 +483,22 @@ private fun ItemRow(
 }
 
 @Composable
-private fun CheckBox(item: ListItem, onToggle: () -> Unit) {
+private fun CheckBox(checked: Boolean) {
     val colors = CabasTheme.colors
     val scale = remember { Animatable(1f) }
-    val before = remember { booleanArrayOf(item.checked) }
-    LaunchedEffect(item.checked) {
-        if (item.checked && !before[0]) {
+    val before = remember { booleanArrayOf(checked) }
+    LaunchedEffect(checked) {
+        if (checked && !before[0]) {
             scale.snapTo(0.6f)
             scale.animateTo(1f, pop)
         }
-        before[0] = item.checked
+        before[0] = checked
     }
     Box(
-        Modifier
-            .size(width = 52.dp, height = 56.dp)
-            .clip(CardShape)
-            .toggleable(item.checked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .semantics { contentDescription = item.name },
+        Modifier.size(width = 52.dp, height = 56.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (item.checked) {
+        if (checked) {
             Image(
                 painterResource(R.drawable.ic_checked),
                 null,

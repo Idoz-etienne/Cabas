@@ -10,9 +10,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -93,15 +95,21 @@ abstract class SystemTest {
     }
 
     protected fun box(name: String): SemanticsNodeInteraction {
-        val matcher = isToggleable() and hasContentDescription(name)
+        val matcher = isToggleable() and hasText(name)
         ui.waitUntilExactlyOneExists(matcher, WAIT)
         return ui.onNode(matcher)
+    }
+
+    /** Appui long sur un produit : ouvre sa page. */
+    protected fun openItem(name: String) {
+        box(name).performTouchInput { longClick() }
+        see(string(R.string.delete_item))
     }
 
     /** Noms des produits, de haut en bas de l'écran. */
     protected fun shownItems(): List<String> = ui.onAllNodes(isToggleable()).fetchSemanticsNodes()
         .sortedBy { it.positionInRoot.y }
-        .map { it.config[SemanticsProperties.ContentDescription].first() }
+        .map { it.config[SemanticsProperties.Text].first().text }
 
     /** Titres des catégories, de haut en bas de l'écran. */
     protected fun shownCategories(): List<String> {

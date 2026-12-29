@@ -10,6 +10,11 @@ Les produits se rangent seuls par catégorie.
 - « cafe » s'écrit tout seul « Café ».
 - Mise à jour depuis la 0.2.0 : les listes sont conservées et leurs produits classés.
 
+## 0.2.1 (29 décembre 2026)
+
+- Toucher un produit, sur toute sa ligne, le coche ou le décoche (US-05).
+- Un appui long sur un produit ouvre sa page pour le modifier (US-06).
+
 ## 0.2.0 (29 décembre 2026)
 
 Les listes : on peut faire de vraies courses, sans catégories pour l'instant.
