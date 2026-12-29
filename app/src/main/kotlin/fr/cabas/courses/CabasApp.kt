@@ -3,6 +3,7 @@ package fr.cabas.courses
 import android.app.Application
 import fr.cabas.core.Clock
 import fr.cabas.courses.data.CabasDatabase
+import fr.cabas.courses.data.HelpPreference
 import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.StoreRepository
 import fr.cabas.courses.data.ThemePreference
@@ -15,6 +16,7 @@ class CabasApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val theme by lazy { ThemePreference(this) }
+    val help by lazy { HelpPreference(this) }
     val database by lazy { CabasDatabase.open(this) }
     val stores by lazy { StoreRepository(database) }
     val items by lazy { ItemRepository(database, Clock.System) }

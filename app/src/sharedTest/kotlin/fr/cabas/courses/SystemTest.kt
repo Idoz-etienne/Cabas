@@ -44,6 +44,7 @@ abstract class SystemTest {
             override fun before() {
                 thread { app.database.resetToFirstLaunch() }.join()
                 InstrumentationRegistry.getInstrumentation().runOnMainSync { app.theme.set(ThemeChoice.Phone) }
+                app.help.longPressKnown = false
             }
         },
     ).around(ui)
@@ -86,6 +87,13 @@ abstract class SystemTest {
         tap(string(R.string.back))
         see(string(R.string.new_store_link))
         gone(string(R.string.back))
+    }
+
+    /** Ferme le clavier, qui cache le bas de la liste sur un vrai écran. */
+    protected fun reopen(store: String) {
+        home()
+        tap(store)
+        field(R.string.add_product)
     }
 
     protected fun add(name: String, quantity: String = "") {

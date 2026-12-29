@@ -75,10 +75,10 @@
         <item quantity="many">Ils quitteront la liste %1$s. Les autres magasins ne changent pas.</item>
         <item quantity="other">Ils quitteront la liste %1$s. Les autres magasins ne changent pas.</item>
     </plurals>
-
     <string name="category_done">Terminé</string>
     <string name="folded">Replié</string>
     <string name="unfolded">Déplié</string>
+    <string name="long_press_hint">Appui long sur un produit pour le modifier</string>
 
     <!-- Produit -->
     <string name="product">Produit</string>
@@ -92,9 +92,25 @@
     <string name="delete_item_body_quantity">Ce produit et sa quantité (%2$s) quitteront la liste %1$s.</string>
 
     <!-- Réglages -->
+    <string name="help">Aide</string>
     <string name="theme">Thème</string>
     <string name="theme_phone">Comme le téléphone</string>
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
     <string name="version">Cabas, version %1$s</string>
+
+    <!-- Mode d’emploi -->
+    <string name="guide">Mode d’emploi</string>
+    <string name="guide_replay">Revoir le geste</string>
+    <string name="guide_add">Ajouter</string>
+    <string name="guide_add_body">Écrivez le produit en bas de la liste, avec une quantité si besoin, puis touchez «\u00A0+\u00A0».</string>
+    <string name="guide_check">Cocher</string>
+    <string name="guide_check_body">Touchez un produit quand vous l’avez pris. Touchez-le encore pour le décocher.</string>
+    <string name="guide_edit">Modifier ou supprimer</string>
+    <string name="guide_edit_body">Gardez le doigt appuyé sur un produit. Sa page s’ouvre.</string>
+    <string name="guide_clear">Après les courses</string>
+    <string name="guide_clear_body">Touchez ce bouton en bas de la liste. Les autres magasins ne changent pas.</string>
+    <string name="guide_sample_name">Tomates</string>
+    <string name="guide_sample_quantity">1\u00A0kg</string>
+    <string name="guide_sample_opened">Sa page s’ouvre</string>
 </resources>

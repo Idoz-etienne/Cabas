@@ -71,6 +71,7 @@ class ListSystemTest : SystemTest() {
     @Test
     fun us05_takenProductsGoDownThenComeBack() {
         listOf("Tomates", "Carottes", "Poireaux", "Citrons").forEach { add(it) }
+        reopen("Leclerc")
         box("Carottes").performClick()
         box("Tomates").performClick()
         waitForItems("Poireaux", "Citrons", "Carottes", "Tomates")
@@ -98,6 +99,23 @@ class ListSystemTest : SystemTest() {
         tap(string(R.string.back))
         gone(string(R.string.delete_item))
         box("Tomates").assertIsOff()
+    }
+
+    @Test
+    fun us06_theHintStaysUntilTheFirstLongPress() {
+        gone(string(R.string.long_press_hint))
+        add("Tomates")
+        see(string(R.string.long_press_hint))
+        box("Tomates").performClick()
+        see(string(R.string.long_press_hint))
+        openItem("Tomates")
+        tap(string(R.string.back))
+        gone(string(R.string.long_press_hint))
+        home()
+        createStore("Pharmacie")
+        add("Pansements")
+        waitForItems("Pansements")
+        gone(string(R.string.long_press_hint))
     }
 
     @Test
@@ -192,9 +210,7 @@ class ListSystemTest : SystemTest() {
     @Test
     fun us09_us10_productsAreSortedByCategory() {
         listOf("Comté", "tomates bien mûres", "Piles du salon", "Gadget").forEach { add(it) }
-        // Rouvrir la liste ferme le clavier, qui en cache le bas sur un vrai écran.
-        home()
-        tap("Leclerc")
+        reopen("Leclerc")
         waitForItems("Gadget", "Piles du salon", "Tomates bien mûres", "Comté")
         assertEquals(listOf("Hygiène et entretien", "Fruits et légumes", "Fromage"), shownCategories())
         openItem("Comté")
@@ -206,6 +222,7 @@ class ListSystemTest : SystemTest() {
     @Test
     fun us12_aFinishedCategoryFoldsGoesDownAndComesBack() {
         listOf("Eau", "Sirop", "Riz").forEach { add(it) }
+        reopen("Leclerc")
         box("Eau").performClick()
         waitForItems("Sirop", "Eau", "Riz")
         gone(string(R.string.category_done))

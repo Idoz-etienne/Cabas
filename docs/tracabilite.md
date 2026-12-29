@@ -20,5 +20,6 @@ Hors user stories :
 
 | Sujet | Tests |
 | --- | --- |
+| Mode d'emploi dans les Réglages | `SettingsSystemTest.guide*` |
 | Une mise à jour garde les données | `DatabaseUpgradeTest` |
 | Les données restent après fermeture | `StoreRepositoryTest`, `ItemRepositoryTest`, `StoresSystemTest.storesSurviveRecreation`, `ListSystemTest.theListSurvivesRecreation` |
