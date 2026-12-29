@@ -41,6 +41,8 @@ abstract class SystemTest {
             override fun before() {
                 thread { app.database.clearAllTables() }.join()
                 InstrumentationRegistry.getInstrumentation().runOnMainSync { app.theme.set(ThemeChoice.Phone) }
+                // La ligne d'aide a son propre test. Ailleurs, elle pousserait des produits sous le clavier.
+                app.help.longPressKnown = true
             }
         },
     ).around(ui)

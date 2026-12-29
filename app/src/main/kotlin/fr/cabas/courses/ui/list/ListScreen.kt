@@ -55,21 +55,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.cabas.core.AddDecision
 import fr.cabas.core.ListItem
 import fr.cabas.core.ShoppingList
 import fr.cabas.courses.R
+import fr.cabas.courses.data.HelpPreference
 import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.StoreRepository
 import fr.cabas.courses.ui.common.BigButton
 import fr.cabas.courses.ui.common.CardShape
 import fr.cabas.courses.ui.common.ConfirmDialog
+import fr.cabas.courses.ui.common.FieldShape
 import fr.cabas.courses.ui.common.Header
 import fr.cabas.courses.ui.common.LocalMessenger
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.ScreenMargin
 import fr.cabas.courses.ui.theme.CabasTheme
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
@@ -78,12 +82,14 @@ import kotlinx.coroutines.launch
 /** Rien ne bouge sous le doigt tant que les appuis s'enchaînent. */
 private const val SETTLE_MS = 900L
 
-/** US-04, US-05 et US-07 */
+/** US-04, US-05 et US-07. [saving] vit plus longtemps que l'écran : aucun appui n'est perdu si on le quitte aussitôt. */
 @Composable
 fun ListScreen(
     stores: StoreRepository,
     repository: ItemRepository,
+    help: HelpPreference,
     storeId: Long,
+    saving: CoroutineScope,
     onBack: () -> Unit,
     onEditStore: () -> Unit,
     onOpenItem: (Long) -> Unit,
@@ -97,6 +103,12 @@ fun ListScreen(
     val settleJob = remember { arrayOfNulls<Job>(1) }
     var reveal by remember { mutableStateOf<Reveal?>(null) }
     var clearing by rememberSaveable { mutableStateOf(false) }
+    var hint by rememberSaveable { mutableStateOf(!help.longPressKnown) }
+    // L'aide s'efface sous les yeux, au retour de la page du produit.
+    LifecycleResumeEffect(Unit) {
+        if (help.longPressKnown) hint = false
+        onPauseOrDispose {}
+    }
 
     LaunchedEffect(storeId) {
         combine(repository.items(storeId), snapshotFlow { settling }) { items, waiting ->
@@ -118,11 +130,11 @@ fun ListScreen(
             delay(SETTLE_MS)
             settling = emptySet()
         }
-        scope.launch { repository.setChecked(item.id, check) }
+        saving.launch { repository.setChecked(item.id, check) }
     }
 
     fun add(name: String, quantity: String) {
-        scope.launch {
+        saving.launch {
             val (decision, id) = repository.add(storeId, name, quantity)
             when (decision) {
                 is AddDecision.AlreadyToBuy -> messenger.show(R.string.already_in_list, decision.item.name)
@@ -156,8 +168,12 @@ fun ListScreen(
                 allTaken,
                 checked,
                 reveal,
+                hint,
                 onToggle = ::toggle,
-                onOpen = { onOpenItem(it.id) },
+                onOpen = {
+                    help.longPressKnown = true
+                    onOpenItem(it.id)
+                },
                 onClear = { if (checked == 0) messenger.show(R.string.clear_none_why) else clearing = true },
                 modifier = Modifier.weight(1f),
             )
@@ -172,11 +188,24 @@ fun ListScreen(
             cancel = stringResource(R.string.keep),
             onConfirm = {
                 clearing = false
-                scope.launch { repository.deleteChecked(storeId) }
+                saving.launch { repository.deleteChecked(storeId) }
             },
             onCancel = { clearing = false },
         )
     }
+}
+
+@Composable
+private fun LongPressHint(modifier: Modifier) {
+    Text(
+        stringResource(R.string.long_press_hint),
+        modifier
+            .padding(bottom = 12.dp)
+            .fillMaxWidth()
+            .background(CabasTheme.colors.chip, FieldShape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        fontSize = 15.sp,
+    )
 }
 
 /** Produit à montrer après un ajout. Une nouvelle instance relance l'animation. */
@@ -189,6 +218,7 @@ private fun Items(
     allTaken: Boolean,
     checked: Int,
     reveal: Reveal?,
+    hint: Boolean,
     onToggle: (ListItem) -> Unit,
     onOpen: (ListItem) -> Unit,
     onClear: () -> Unit,
@@ -197,20 +227,23 @@ private fun Items(
     val colors = CabasTheme.colors
     val margin = with(LocalDensity.current) { 80.dp.roundToPx() }
     val ids = items.map { it.id }
+    // Lignes placées avant le premier produit.
+    val before = (if (hint) 1 else 0) + (if (allTaken) 1 else 0)
     LaunchedEffect(reveal, reveal != null && reveal.id in ids) {
         val index = ids.indexOf(reveal?.id ?: return@LaunchedEffect)
         if (index < 0) return@LaunchedEffect
-        val lazyIndex = index + if (allTaken) 1 else 0
+        val lazyIndex = index + before
         val info = listState.layoutInfo
         val visible = info.visibleItemsInfo.firstOrNull { it.key == reveal.id }
         val whole = visible != null && visible.offset >= 0 && visible.offset + visible.size <= info.viewportEndOffset - info.afterContentPadding
         if (!whole) listState.animateScrollToItem(lazyIndex, -margin)
     }
     LazyColumn(
-        modifier.fillMaxSize().cardBehindItems(listState, colors.card, colors.dark),
+        modifier.fillMaxSize().cardBehindItems(listState, before, colors.card, colors.dark),
         state = listState,
         contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 2.dp, bottom = 20.dp),
     ) {
+        if (hint) item(key = "aide") { LongPressHint(Modifier.animateItem()) }
         if (allTaken) item(key = "fini") { AllTaken(Modifier.animateItem()) }
         itemsIndexed(items, key = { _, item -> item.id }) { _, item ->
             ItemRow(
@@ -240,14 +273,13 @@ private fun Items(
 }
 
 /** Une seule carte derrière tous les produits, qui bougent librement par-dessus. */
-private fun Modifier.cardBehindItems(state: LazyListState, color: Color, dark: Boolean) = drawBehind {
+private fun Modifier.cardBehindItems(state: LazyListState, firstItem: Int, color: Color, dark: Boolean) = drawBehind {
     val info = state.layoutInfo
     val rows = info.visibleItemsInfo.filter { it.key is Long }
     if (rows.isEmpty()) return@drawBehind
     val radius = 16.dp.toPx()
     val before = info.beforeContentPadding
-    val shift = if (info.visibleItemsInfo.any { it.key == "fini" }) 1 else 0
-    val firstShown = rows.first().index == shift
+    val firstShown = rows.first().index <= firstItem
     val lastShown = info.visibleItemsInfo.any { it.key == "supprimer" }
     val top = before + rows.minOf { it.offset } - if (firstShown) 0f else 2 * radius
     val bottom = before + rows.maxOf { it.offset + it.size } + if (lastShown) 0f else 2 * radius

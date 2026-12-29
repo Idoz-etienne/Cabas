@@ -24,6 +24,7 @@ class ScreenshotsTest : SystemTest() {
 
     private fun capture(theme: ThemeChoice, suffix: String) {
         ui.runOnUiThread { app.theme.set(theme) }
+        app.help.longPressKnown = false
         see(string(R.string.empty_title))
         shot("premier-lancement-$suffix")
         seed()
@@ -62,6 +63,9 @@ class ScreenshotsTest : SystemTest() {
         tap(string(R.string.settings))
         see(string(R.string.theme))
         shot("reglages-$suffix")
+        tap(string(R.string.guide))
+        see(string(R.string.guide_edit))
+        shot("mode-emploi-$suffix")
     }
 
     private fun seed() = runBlocking {
