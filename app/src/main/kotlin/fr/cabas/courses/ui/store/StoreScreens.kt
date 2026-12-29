@@ -20,7 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.cabas.core.NameCheck
 import fr.cabas.core.Names
-import fr.cabas.core.StoreNames
+import fr.cabas.core.UniqueNames
 import fr.cabas.courses.R
 import fr.cabas.courses.data.StoreRepository
 import fr.cabas.courses.data.StoreSummary
@@ -30,9 +30,9 @@ import fr.cabas.courses.ui.common.FormColumn
 import fr.cabas.courses.ui.common.Header
 import fr.cabas.courses.ui.common.LabeledField
 import fr.cabas.courses.ui.common.LocalMessenger
-import fr.cabas.courses.ui.common.Messenger
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.TextLink
+import fr.cabas.courses.ui.common.explain
 import fr.cabas.courses.ui.common.rememberAutoSave
 import fr.cabas.courses.ui.common.saveOnBlur
 import fr.cabas.courses.ui.theme.CabasTheme
@@ -67,7 +67,7 @@ fun NewStoreScreen(repository: StoreRepository, onBack: () -> Unit, onCreated: (
             if (id != null) {
                 onCreated(id)
             } else {
-                messenger.explain(check)
+                messenger.explain(check, R.string.store_name_empty)
                 saving = false
             }
         }
@@ -88,7 +88,7 @@ fun NewStoreScreen(repository: StoreRepository, onBack: () -> Unit, onCreated: (
             BigButton(
                 stringResource(R.string.save),
                 ::save,
-                dimmed = StoreNames.check(name, stores.map { it.name }) !is NameCheck.Valid,
+                dimmed = UniqueNames.check(name, stores.map { it.name }) !is NameCheck.Valid,
             )
         }
     }
@@ -142,7 +142,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.EditStore(
                 check.name
             }
             else -> {
-                messenger.explain(check)
+                messenger.explain(check, R.string.store_name_empty)
                 before
             }
         }
@@ -178,7 +178,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.EditStore(
     }
     if (deleting) {
         ConfirmDialog(
-            title = stringResource(R.string.delete_store_title, store.name),
+            title = stringResource(R.string.delete_title, store.name),
             body = if (store.total == 0) {
                 stringResource(R.string.delete_store_empty)
             } else {
@@ -194,10 +194,4 @@ private fun androidx.compose.foundation.layout.ColumnScope.EditStore(
             onCancel = { deleting = false },
         )
     }
-}
-
-private fun Messenger.explain(check: NameCheck) = when (check) {
-    NameCheck.Empty -> show(R.string.store_name_empty)
-    is NameCheck.Taken -> show(R.string.name_taken, check.existing)
-    is NameCheck.Valid -> Unit
 }

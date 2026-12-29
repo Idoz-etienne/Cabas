@@ -66,7 +66,7 @@ class ItemRepositoryTest {
 
     private suspend fun category(store: Long, name: String): String? {
         val id = items.items(store).first().single { it.name == name }.categoryId
-        return items.categories.first().firstOrNull { it.id == id }?.name
+        return CategoryRepository(db).categories.first().firstOrNull { it.id == id }?.name
     }
 
     @Test
@@ -95,6 +95,6 @@ class ItemRepositoryTest {
 
     @Test
     fun `US-10 les categories fournies sont la des la premiere ouverture`() = runBlocking<Unit> {
-        assertEquals(Catalogue.categories.map { it.name }, items.categories.first().map { it.name })
+        assertEquals(Catalogue.categories.map { it.name }, CategoryRepository(db).categories.first().map { it.name })
     }
 }

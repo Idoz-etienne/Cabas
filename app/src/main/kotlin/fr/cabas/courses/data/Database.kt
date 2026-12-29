@@ -1,6 +1,7 @@
 package fr.cabas.courses.data
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -56,6 +57,8 @@ data class CategoryEntity(
     val icon: String,
     val color: String,
     val position: Long,
+    /** Fournie avec l'app : elle ne se supprime pas. */
+    @ColumnInfo(defaultValue = "0") val provided: Boolean = false,
 )
 
 /** Produit fourni ou déjà saisi, commun à tous les magasins. Il reste quand la ligne est supprimée. */
@@ -77,12 +80,16 @@ data class ProductEntity(
     /** Zéro pour un produit fourni qui n'a jamais été saisi. */
     val lastUsedAt: Long,
     val categoryId: Long?,
+    /** Oublié : il n'est plus proposé, mais reste dans les listes en cours. */
+    @ColumnInfo(defaultValue = "0") val forgotten: Boolean = false,
 )
 
 data class ItemWithCategory(
     @Embedded val item: ItemEntity,
     val categoryId: Long?,
 )
+
+data class CategorySize(val id: Long, val products: Int)
 
 data class StoreSummary(
     val id: Long,
@@ -150,10 +157,34 @@ interface ItemDao {
 }
 
 @Dao
-interface ProductDao {
+interface CategoryDao {
     @Query("SELECT * FROM category ORDER BY position, id")
-    fun categories(): Flow<List<CategoryEntity>>
+    fun watch(): Flow<List<CategoryEntity>>
 
+    @Query("SELECT * FROM category ORDER BY position, id")
+    suspend fun all(): List<CategoryEntity>
+
+    @Query("SELECT categoryId AS id, COUNT(*) AS products FROM product WHERE categoryId IS NOT NULL GROUP BY categoryId")
+    fun sizes(): Flow<List<CategorySize>>
+
+    @Insert
+    suspend fun insert(category: CategoryEntity): Long
+
+    @Query("UPDATE category SET name = :name WHERE id = :id")
+    suspend fun rename(id: Long, name: String)
+
+    @Query("UPDATE category SET icon = :icon, color = :color WHERE id = :id")
+    suspend fun setLook(id: Long, icon: String, color: String)
+
+    @Query("UPDATE category SET position = :position WHERE id = :id")
+    suspend fun setPosition(id: Long, position: Long)
+
+    @Query("DELETE FROM category WHERE id = :id AND provided = 0")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface ProductDao {
     @Query("SELECT * FROM product")
     fun all(): Flow<List<ProductEntity>>
 
@@ -210,13 +241,15 @@ interface BackupDao {
 
 @Database(
     entities = [StoreEntity::class, ItemEntity::class, CategoryEntity::class, ProductEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class CabasDatabase : RoomDatabase() {
     abstract fun stores(): StoreDao
 
     abstract fun items(): ItemDao
+
+    abstract fun categories(): CategoryDao
 
     abstract fun products(): ProductDao
 
@@ -228,7 +261,7 @@ abstract class CabasDatabase : RoomDatabase() {
         /** Aucune migration destructive : une version sans migration doit échouer en test, pas effacer. */
         fun open(context: Context, name: String = FILE): CabasDatabase =
             Room.databaseBuilder(context, CabasDatabase::class.java, name)
-                .addMigrations(Migration1To2)
+                .addMigrations(Migration1To2, Migration2To3)
                 .addCallback(FillOnCreate)
                 .build()
     }

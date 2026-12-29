@@ -40,8 +40,8 @@ class BackupRepository(
         val items = dao.items().groupBy { it.storeId }
         Backup(
             theme = theme.choice.value.stored,
-            categories = dao.categories().map { BackupCategory(it.id, it.name, it.icon, it.color) },
-            products = dao.products().map { BackupProduct(it.name, it.categoryId, it.lastUsedAt) },
+            categories = dao.categories().map { BackupCategory(it.id, it.name, it.icon, it.color, it.provided) },
+            products = dao.products().map { BackupProduct(it.name, it.categoryId, it.lastUsedAt, it.forgotten) },
             stores = dao.stores().map { store ->
                 BackupStore(store.name, items[store.id].orEmpty().map { BackupItem(it.name, it.quantity, it.checkedAt) })
             },
@@ -64,12 +64,14 @@ class BackupRepository(
         dao.deleteProducts()
         dao.deleteCategories()
         dao.insertCategories(
-            backup.categories.mapIndexed { index, it -> CategoryEntity(it.id, it.name, it.icon, it.color, index + 1L) },
+            backup.categories.mapIndexed { index, it ->
+                CategoryEntity(it.id, it.name, it.icon, it.color, index + 1L, it.provided)
+            },
         )
         // Les formes de comparaison sont recalculées : elles ne dépendent pas de la version qui a exporté.
         val products = backup.products.associateTo(mutableMapOf()) {
             val key = ProductKey.of(it.name)
-            key to ProductEntity(key, it.name, it.lastUsedAt, it.category)
+            key to ProductEntity(key, it.name, it.lastUsedAt, it.category, it.forgotten)
         }
         val items = backup.stores.flatMapIndexed { index, store ->
             val id = dao.insertStore(StoreEntity(name = store.name, position = index + 1L))

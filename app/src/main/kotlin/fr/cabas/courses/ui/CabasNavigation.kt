@@ -15,6 +15,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import fr.cabas.courses.CabasApp
+import fr.cabas.courses.ui.category.CategoriesScreen
+import fr.cabas.courses.ui.category.EditCategoryScreen
+import fr.cabas.courses.ui.category.NewCategoryScreen
 import fr.cabas.courses.ui.common.LocalMessenger
 import fr.cabas.courses.ui.common.Messenger
 import fr.cabas.courses.ui.home.HomeScreen
@@ -31,6 +34,9 @@ private object Routes {
     const val LIST = "liste/{id}"
     const val ITEM = "liste/{id}/produit/{item}"
     const val STORE = "magasin/{id}"
+    const val CATEGORIES = "categories"
+    const val NEW_CATEGORY = "nouvelle-categorie"
+    const val CATEGORY = "categorie/{id}"
     const val SETTINGS = "reglages"
     const val GUIDE = "mode-emploi"
 
@@ -39,6 +45,8 @@ private object Routes {
     fun item(store: Long, id: Long) = "liste/$store/produit/$id"
 
     fun store(id: Long) = "magasin/$id"
+
+    fun category(id: Long) = "categorie/$id"
 }
 
 private val idArgument = listOf(navArgument("id") { type = NavType.LongType })
@@ -59,6 +67,7 @@ fun CabasNavigation(app: CabasApp) {
                     app.stores,
                     onNewStore = { nav.open(entry, Routes.NEW_STORE) },
                     onOpenStore = { nav.open(entry, Routes.list(it)) },
+                    onCategories = { nav.open(entry, Routes.CATEGORIES) },
                     onSettings = { nav.open(entry, Routes.SETTINGS) },
                 )
             }
@@ -75,6 +84,7 @@ fun CabasNavigation(app: CabasApp) {
                 ListScreen(
                     app.stores,
                     app.items,
+                    app.categories,
                     app.help,
                     entry.routeId,
                     app.scope,
@@ -90,6 +100,7 @@ fun CabasNavigation(app: CabasApp) {
                 ItemScreen(
                     app.stores,
                     app.items,
+                    app.categories,
                     entry.routeId,
                     entry.arguments!!.getLong("item"),
                     app.scope,
@@ -104,6 +115,21 @@ fun CabasNavigation(app: CabasApp) {
                     onBack = { nav.back(entry) },
                     onDeleted = { nav.popBackStack(Routes.HOME, inclusive = false) },
                 )
+            }
+            composable(Routes.CATEGORIES) { entry ->
+                CategoriesScreen(
+                    app.categories,
+                    app.scope,
+                    onBack = { nav.back(entry) },
+                    onNew = { nav.open(entry, Routes.NEW_CATEGORY) },
+                    onOpen = { nav.open(entry, Routes.category(it)) },
+                )
+            }
+            composable(Routes.NEW_CATEGORY) { entry ->
+                NewCategoryScreen(app.categories, onBack = { nav.back(entry) })
+            }
+            composable(Routes.CATEGORY, idArgument) { entry ->
+                EditCategoryScreen(app.categories, entry.routeId, app.scope, onBack = { nav.back(entry) })
             }
             composable(Routes.SETTINGS) { entry ->
                 SettingsScreen(

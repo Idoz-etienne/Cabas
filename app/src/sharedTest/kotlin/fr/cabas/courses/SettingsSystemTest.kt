@@ -29,7 +29,15 @@ class SettingsSystemTest : SystemTest() {
     fun guideOpensFromTheSettingsAndReplaysAGesture() {
         tap(string(R.string.settings))
         tap(string(R.string.guide))
-        listOf(R.string.guide_add, R.string.guide_check, R.string.guide_edit, R.string.guide_clear).forEach { see(string(it)) }
+        listOf(
+            R.string.guide_group_list,
+            R.string.guide_add,
+            R.string.guide_check,
+            R.string.guide_edit,
+            R.string.guide_clear,
+            R.string.guide_group_categories,
+            R.string.guide_categories,
+        ).forEach { see(string(it)) }
         tap(string(R.string.guide_check))
         see(string(R.string.guide_check_body))
         tap(string(R.string.back))

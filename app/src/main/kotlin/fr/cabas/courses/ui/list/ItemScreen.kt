@@ -19,6 +19,7 @@ import fr.cabas.core.ListItem
 import fr.cabas.core.NameCheck
 import fr.cabas.core.Names
 import fr.cabas.courses.R
+import fr.cabas.courses.data.CategoryRepository
 import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.StoreRepository
 import fr.cabas.courses.ui.common.CategoryPicker
@@ -40,13 +41,14 @@ import kotlinx.coroutines.launch
 fun ItemScreen(
     stores: StoreRepository,
     repository: ItemRepository,
+    categoryRepository: CategoryRepository,
     storeId: Long,
     itemId: Long,
     appScope: CoroutineScope,
     onBack: () -> Unit,
 ) {
     val items by remember(storeId) { repository.items(storeId) }.collectAsStateWithLifecycle(initialValue = emptyList())
-    val categories by repository.categories.collectAsStateWithLifecycle(initialValue = null)
+    val categories by categoryRepository.categories.collectAsStateWithLifecycle(initialValue = null)
     val store by remember(storeId) { stores.store(storeId) }.collectAsStateWithLifecycle(initialValue = null)
     // Garde le dernier état connu : après la suppression, la page s'efface sans clignoter.
     val last = remember { arrayOfNulls<ListItem>(1) }
