@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,8 +16,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import fr.cabas.core.Catalogue
 import fr.cabas.core.Names
 import fr.cabas.courses.data.ThemeChoice
+import fr.cabas.courses.data.resetToFirstLaunch
 import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -37,7 +40,7 @@ abstract class SystemTest {
     val rules: RuleChain = RuleChain.outerRule(
         object : ExternalResource() {
             override fun before() {
-                thread { app.database.clearAllTables() }.join()
+                thread { app.database.resetToFirstLaunch() }.join()
                 InstrumentationRegistry.getInstrumentation().runOnMainSync { app.theme.set(ThemeChoice.Phone) }
             }
         },
@@ -99,6 +102,14 @@ abstract class SystemTest {
     protected fun shownItems(): List<String> = ui.onAllNodes(isToggleable()).fetchSemanticsNodes()
         .sortedBy { it.positionInRoot.y }
         .map { it.config[SemanticsProperties.ContentDescription].first() }
+
+    /** Titres des catégories, de haut en bas de l'écran. */
+    protected fun shownCategories(): List<String> {
+        val names = Catalogue.categories.map { it.name }
+        return ui.onAllNodes(isHeading()).fetchSemanticsNodes()
+            .sortedBy { it.positionInRoot.y }
+            .mapNotNull { node -> node.config[SemanticsProperties.Text].first().text.takeIf { it in names } }
+    }
 
     protected fun waitForItems(vararg names: String) {
         runCatching { ui.waitUntil(WAIT) { shownItems() == names.toList() } }

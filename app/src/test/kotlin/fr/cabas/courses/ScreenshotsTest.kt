@@ -1,8 +1,11 @@
 package fr.cabas.courses
 
+import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToKey
 import com.github.takahirom.roborazzi.captureRoboImage
 import fr.cabas.courses.data.ThemeChoice
 import kotlinx.coroutines.runBlocking
@@ -33,8 +36,15 @@ class ScreenshotsTest : SystemTest() {
         see("Tomates")
         shot("liste-$suffix")
         box("Citrons").performClick()
-        ui.waitUntil(WAIT) { shownItems().indexOf("Citrons") != 1 }
+        ui.waitUntil(WAIT) { shownItems().indexOf("Citrons") > shownItems().indexOf("Bananes") }
         shot("liste-coches-$suffix")
+        ui.onNode(hasScrollToKeyAction()).performScrollToKey("supprimer")
+        see(string(R.string.category_done))
+        shot("liste-bas-$suffix")
+        tap("Boulangerie")
+        see("Pain de campagne")
+        shot("liste-depliee-$suffix")
+        ui.onNode(hasScrollToKeyAction()).performScrollToIndex(0)
         tap("Tomates")
         see(string(R.string.delete_item))
         shot("produit-$suffix")
@@ -80,6 +90,7 @@ class ScreenshotsTest : SystemTest() {
             "Pain de campagne" to "",
             "Comté" to "300 g",
             "Café moulu" to "2 paquets",
+            "Cadeau pour Paul" to "",
         )
         listOf(2, 5).forEach { app.items.setChecked(leclerc[it], true) }
         store("Pharmacie", "Pansements" to "", "Paracétamol" to "2 boîtes", "Dentifrice" to "")

@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 0.3.0 (29 décembre 2026)
+
+Les produits se rangent seuls par catégorie.
+
+- 13 catégories et 1 342 produits courants fournis. Un produit inconnu reste sans catégorie (US-09).
+- La liste est groupée par catégorie, dans le même ordre pour tous les magasins (US-10).
+- Une catégorie dont tout est pris se replie, passe à la fin et affiche « Terminé ». La toucher montre ses produits (US-12).
+- « cafe » s'écrit tout seul « Café ».
+- Mise à jour depuis la 0.2.0 : les listes sont conservées et leurs produits classés.
+
 ## 0.2.0 (29 décembre 2026)
 
 Les listes : on peut faire de vraies courses, sans catégories pour l'instant.

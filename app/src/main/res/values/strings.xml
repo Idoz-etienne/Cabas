@@ -76,6 +76,10 @@
         <item quantity="other">Ils quitteront la liste %1$s. Les autres magasins ne changent pas.</item>
     </plurals>
 
+    <string name="category_done">Terminé</string>
+    <string name="folded">Replié</string>
+    <string name="unfolded">Déplié</string>
+
     <!-- Produit -->
     <string name="product">Produit</string>
     <string name="quantity_optional">Quantité (facultatif)</string>

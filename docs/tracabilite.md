@@ -12,6 +12,9 @@ Les tests système (`SystemTest`) pilotent la vraie app. Ils passent sur la JVM 
 | US-06 Corriger, supprimer un produit | `ShoppingListTest`, `ItemRepositoryTest` | `ListSystemTest.us06_*` |
 | US-07 Supprimer les cochés | `ItemRepositoryTest` | `ListSystemTest.us07_*` |
 | US-08 Thème | | `SettingsSystemTest.us08_*` |
+| US-09 Classement automatique | `ClassifierTest`, `ItemRepositoryTest` | `ListSystemTest.us09_*`, `DatabaseUpgradeTest` |
+| US-10 Liste groupée | `ShoppingListTest`, `ClassifierTest`, `ItemRepositoryTest` | `ListSystemTest.us09_us10_*` |
+| US-12 Catégorie terminée | `ShoppingListTest` | `ListSystemTest.us12_*` |
 
 Hors user stories :
 

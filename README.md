@@ -1,6 +1,6 @@
 # Cabas
 
-App Android de liste de courses : une liste par magasin, à cocher en rayon. Elle fonctionne hors ligne, sans compte.
+App Android de liste de courses : une liste par magasin, rangée par catégorie, à cocher en rayon. Elle fonctionne hors ligne, sans compte.
 
 ## Installer
 
@@ -22,6 +22,7 @@ Il faut un JDK 21 et le SDK Android.
 ```
 
 - `core` : règles métier en Kotlin pur.
+- `core/.../Catalogue.kt` : catégories et produits fournis, copiés une seule fois dans la base du téléphone.
 - `app` : interface (Jetpack Compose) et données (Room).
 - `app/src/sharedTest` : tests système, joués sur la JVM et sur émulateur.
 - `app/schemas` : structure de chaque version de la base. Toute modification demande une migration.
