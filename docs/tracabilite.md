@@ -14,7 +14,9 @@ Les tests système (`SystemTest`) pilotent la vraie app. Ils passent sur la JVM 
 | US-08 Thème | | `SettingsSystemTest.us08_*` |
 | US-09 Classement automatique | `ClassifierTest`, `ItemRepositoryTest` | `ListSystemTest.us09_*`, `DatabaseUpgradeTest` |
 | US-10 Liste groupée | `ShoppingListTest`, `ClassifierTest`, `ItemRepositoryTest` | `ListSystemTest.us09_us10_*` |
+| US-11 Choisir la catégorie | | `ListSystemTest.us11_*` |
 | US-12 Catégorie terminée | `ShoppingListTest` | `ListSystemTest.us12_*` |
+| US-13 Suggestions | `SuggestionsTest` | `ListSystemTest.us13_*` |
 
 Hors user stories :
 
