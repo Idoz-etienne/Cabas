@@ -7,6 +7,7 @@ import fr.cabas.courses.data.CabasDatabase
 import fr.cabas.courses.data.CategoryRepository
 import fr.cabas.courses.data.HelpPreference
 import fr.cabas.courses.data.ItemRepository
+import fr.cabas.courses.data.ProductRepository
 import fr.cabas.courses.data.StoreRepository
 import fr.cabas.courses.data.ThemePreference
 import kotlinx.coroutines.CoroutineScope
@@ -23,5 +24,6 @@ class CabasApp : Application() {
     val stores by lazy { StoreRepository(database) }
     val categories by lazy { CategoryRepository(database) }
     val items by lazy { ItemRepository(database, Clock.System) }
+    val products by lazy { ProductRepository(database, Clock.System) }
     val backups by lazy { BackupRepository(database, theme, contentResolver, BuildConfig.VERSION_NAME) }
 }

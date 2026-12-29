@@ -18,9 +18,11 @@ Les tests système (`SystemTest`) pilotent la vraie app. Ils passent sur la JVM 
 | US-12 Catégorie terminée | `ShoppingListTest` | `ListSystemTest.us12_*` |
 | US-13 Suggestions | `SuggestionsTest` | `ListSystemTest.us13_*` |
 | US-14 Créer, modifier, supprimer une catégorie | `CategoryRepositoryTest`, `UniqueNamesTest` | `CategoriesSystemTest.us14_*` |
+| US-15 Produits d'une catégorie | `CategoryProductsTest`, `ProductRepositoryTest` | `CategoryProductsSystemTest.us15_*` |
 | US-16 Exporter | `BackupTest` | `BackupSystemTest.us16_*` |
 | US-17 Importer | `BackupTest` | `BackupSystemTest.us17_*` |
 | US-23 Ordre des catégories | `ReorderTest`, `CategoryRepositoryTest` | `CategoriesSystemTest.us23_*` |
+| US-24 Produits sans catégorie | `CategoryProductsTest`, `ProductRepositoryTest` | `CategoryProductsSystemTest.us24_*` |
 
 Hors user stories :
 

@@ -1,6 +1,5 @@
 package fr.cabas.courses.ui.list
 
-import android.graphics.Paint
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
@@ -47,7 +46,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -85,6 +83,7 @@ import fr.cabas.courses.ui.common.Header
 import fr.cabas.courses.ui.common.LocalMessenger
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.ScreenMargin
+import fr.cabas.courses.ui.common.cardPaint
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -395,11 +394,7 @@ private fun Modifier.cardsBehindProducts(
         val info = state.layoutInfo
         val radius = 16.dp.toPx()
         val side = ScreenMargin.toPx()
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color.toArgb()
-            val shadow = if (dark) Color.Black.copy(alpha = 0.4f) else colorShadow
-            setShadowLayer(2.dp.toPx(), 0f, 1.dp.toPx(), shadow.toArgb())
-        }
+        val paint = cardPaint(color, dark)
         val cards = info.visibleItemsInfo
             .mapNotNull { shown -> products[shown.key]?.let { it to shown } }
             .groupBy { (product, _) -> product.card }
@@ -415,8 +410,6 @@ private fun Modifier.cardsBehindProducts(
         }
     }
 }
-
-private val colorShadow = Color(0x292F3A4F)
 
 @Composable
 private fun AllTaken(modifier: Modifier) {

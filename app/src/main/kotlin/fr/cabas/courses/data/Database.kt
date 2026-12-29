@@ -91,6 +91,8 @@ data class ItemWithCategory(
 
 data class CategorySize(val id: Long, val products: Int)
 
+data class UnclassifiedRow(val key: String, val name: String, val lastUsedAt: Long, val store: String?)
+
 data class StoreSummary(
     val id: Long,
     val name: String,
@@ -194,11 +196,32 @@ interface ProductDao {
     @Query("SELECT * FROM product WHERE categoryId IS NOT NULL")
     suspend fun classified(): List<ProductEntity>
 
-    @Query("UPDATE product SET categoryId = :category WHERE `key` = :key")
+    /** Ranger un produit oublié le fait de nouveau proposer. */
+    @Query("UPDATE product SET categoryId = :category, forgotten = forgotten AND :category IS NULL WHERE `key` = :key")
     suspend fun setCategory(key: String, category: Long?)
 
     @Upsert
     suspend fun save(product: ProductEntity)
+
+    @Query("DELETE FROM product WHERE `key` = :key")
+    suspend fun delete(key: String)
+
+    /** Une ligne par liste où il se trouve, ou une seule sans magasin. */
+    @Query(
+        """
+        SELECT product.`key`, product.name, product.lastUsedAt, store.name AS store
+        FROM product LEFT JOIN item ON item.productKey = product.`key` LEFT JOIN store ON store.id = item.storeId
+        WHERE product.categoryId IS NULL AND NOT product.forgotten
+        ORDER BY store.position, store.id
+        """,
+    )
+    fun unclassified(): Flow<List<UnclassifiedRow>>
+
+    @Query("SELECT * FROM item WHERE productKey = :key")
+    suspend fun itemsOf(key: String): List<ItemEntity>
+
+    @Update
+    suspend fun updateItems(items: List<ItemEntity>)
 }
 
 /** Lecture et remplacement de toutes les données, pour l'export et l'import. */

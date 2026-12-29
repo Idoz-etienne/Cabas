@@ -7,11 +7,13 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTouchInput
 import fr.cabas.core.Catalogue
 import org.junit.Assert.assertEquals
@@ -40,7 +42,13 @@ class CategoriesSystemTest : SystemTest() {
 
     private fun openCategory(name: String) {
         ui.onNode(row and hasText(name)).performScrollTo().performClick()
-        see(string(R.string.delete_category))
+        see(string(R.string.products_search_or_add))
+    }
+
+    /** La page d'une catégorie ne construit que ce qui est à l'écran. */
+    private fun tapDelete() {
+        ui.onNode(hasScrollToKeyAction()).performScrollToKey("supprimer")
+        tap(string(R.string.delete_category))
     }
 
     private fun scrollAndTap(text: Int) {
@@ -115,7 +123,7 @@ class CategoriesSystemTest : SystemTest() {
     fun us14_aProvidedCategoryExplainsWhyItStays() {
         openCategories()
         openCategory("Traiteur")
-        scrollAndTap(R.string.delete_category)
+        tapDelete()
         see(string(R.string.delete_category_locked))
         gone(string(R.string.delete))
         tap(string(R.string.back))
@@ -127,7 +135,7 @@ class CategoriesSystemTest : SystemTest() {
         openCategories()
         create("Jardin")
         openCategory("Jardin")
-        scrollAndTap(R.string.delete_category)
+        tapDelete()
         see(string(R.string.delete_title, "Jardin"))
         tap(string(R.string.delete))
         waitForRows(provided)

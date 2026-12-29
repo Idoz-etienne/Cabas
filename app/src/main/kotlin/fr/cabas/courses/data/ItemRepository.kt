@@ -18,9 +18,9 @@ class ItemRepository(private val db: CabasDatabase, private val clock: Clock) {
     private val dao = db.items()
     private val products = db.products()
 
-    /** US-13 : tous les produits que l'app peut suggérer. */
+    /** US-13 : tous les produits que l'app peut suggérer, sans ceux que l'on a oubliés. */
     val known: Flow<List<KnownProduct>> = products.all()
-        .map { rows -> rows.map { KnownProduct(it.key, it.name, it.categoryId, it.lastUsedAt) } }
+        .map { rows -> rows.filterNot { it.forgotten }.map { KnownProduct(it.key, it.name, it.categoryId, it.lastUsedAt) } }
         .distinctUntilChanged()
 
     fun items(storeId: Long): Flow<List<ListItem>> =
