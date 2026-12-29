@@ -1,0 +1,200 @@
+package fr.cabas.courses.ui.home
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.cabas.courses.R
+import fr.cabas.courses.data.StoreRepository
+import fr.cabas.courses.data.StoreSummary
+import fr.cabas.courses.ui.common.BigButton
+import fr.cabas.courses.ui.common.CardShape
+import fr.cabas.courses.ui.common.Screen
+import fr.cabas.courses.ui.common.ScreenMargin
+import fr.cabas.courses.ui.common.TextLink
+import fr.cabas.courses.ui.common.card
+import fr.cabas.courses.ui.theme.BrandFont
+import fr.cabas.courses.ui.theme.CabasTheme
+
+@Composable
+fun HomeScreen(
+    repository: StoreRepository,
+    onNewStore: () -> Unit,
+    onOpenStore: (Long) -> Unit,
+    onSettings: () -> Unit,
+) {
+    val stores by repository.stores.collectAsStateWithLifecycle(initialValue = null)
+    val colors = CabasTheme.colors
+    Screen(
+        footer = {
+            HorizontalDivider(color = colors.line)
+            BigButton(
+                stringResource(R.string.settings),
+                onSettings,
+                Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp),
+                background = colors.chip,
+                color = colors.text,
+                icon = { Icon(painterResource(R.drawable.ic_settings), null, tint = colors.text) },
+            )
+        },
+    ) {
+        Row(
+            Modifier.padding(horizontal = ScreenMargin).padding(top = 20.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Image(painterResource(R.drawable.logo), null, Modifier.size(48.dp))
+            Text(
+                stringResource(R.string.brand),
+                Modifier.semantics { heading() },
+                fontFamily = BrandFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 34.sp,
+                lineHeight = 40.sp,
+            )
+        }
+        // Rien tant que la base n'a pas répondu : l'invitation du premier lancement ne doit pas clignoter.
+        val list = stores ?: return@Screen
+        if (list.isEmpty()) {
+            Welcome(onNewStore)
+        } else {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = ScreenMargin),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    pluralStringResource(R.plurals.store_count, list.size, list.size),
+                    fontSize = 15.sp,
+                    color = colors.secondary,
+                )
+                Spacer(Modifier.weight(1f))
+                TextLink(stringResource(R.string.new_store_link), onNewStore, inset = 0)
+            }
+            LazyColumn(
+                Modifier.weight(1f),
+                contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 4.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(list, key = { it.id }) { StoreCard(it, { onOpenStore(it.id) }, Modifier.animateItem()) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Welcome(onNewStore: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = ScreenMargin)
+            .padding(top = 104.dp, bottom = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(
+            stringResource(R.string.empty_title),
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(R.string.empty_body),
+            Modifier.widthIn(max = 280.dp),
+            color = CabasTheme.colors.secondary,
+            textAlign = TextAlign.Center,
+        )
+        BigButton(stringResource(R.string.empty_action), onNewStore, Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
+private fun StoreCard(store: StoreSummary, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = CabasTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .card()
+            .clip(CardShape)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 76.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                store.name,
+                fontSize = 18.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                when {
+                    store.toBuy > 0 -> pluralStringResource(R.plurals.to_buy, store.toBuy, store.toBuy)
+                    store.total > 0 -> stringResource(R.string.all_taken)
+                    else -> stringResource(R.string.list_empty_short)
+                },
+                fontSize = 14.sp,
+                lineHeight = 19.sp,
+                color = colors.secondary,
+            )
+        }
+        if (store.toBuy > 0) {
+            // Le nombre est déjà dit par le texte.
+            Box(
+                Modifier
+                    .clearAndSetSemantics {}
+                    .background(colors.accent, CircleShape)
+                    .heightIn(min = 32.dp)
+                    .widthIn(min = 36.dp)
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("${store.toBuy}", color = colors.onAccent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            }
+        } else if (store.total > 0) {
+            Image(painterResource(R.drawable.ic_done), null, Modifier.size(28.dp))
+        }
+    }
+}

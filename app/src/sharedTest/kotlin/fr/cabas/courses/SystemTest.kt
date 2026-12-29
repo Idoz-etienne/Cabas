@@ -1,0 +1,73 @@
+package fr.cabas.courses
+
+import androidx.annotation.StringRes
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import fr.cabas.core.Names
+import fr.cabas.courses.data.ThemeChoice
+import kotlin.concurrent.thread
+import org.junit.Rule
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+
+/** Lance la vraie app, vide, et la pilote comme une personne : même code sur la JVM et sur émulateur. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+abstract class SystemTest {
+    protected val app: CabasApp
+        get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as CabasApp
+
+    protected val ui = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(
+        object : ExternalResource() {
+            override fun before() {
+                thread { app.database.clearAllTables() }.join()
+                InstrumentationRegistry.getInstrumentation().runOnMainSync { app.theme.set(ThemeChoice.Phone) }
+            }
+        },
+    ).around(ui)
+
+    protected fun string(@StringRes id: Int, vararg args: Any): String = app.getString(id, *args)
+
+    protected fun see(text: String) = ui.waitUntilAtLeastOneExists(hasText(text), WAIT)
+
+    protected fun gone(text: String) = ui.waitUntilDoesNotExist(hasText(text), WAIT)
+
+    protected fun tap(text: String) {
+        ui.waitUntilExactlyOneExists(hasText(text), WAIT)
+        ui.onNodeWithText(text).performClick()
+    }
+
+    protected fun field(@StringRes label: Int): SemanticsNodeInteraction {
+        val matcher = hasSetTextAction() and hasContentDescription(string(label))
+        ui.waitUntilExactlyOneExists(matcher, WAIT)
+        return ui.onNode(matcher)
+    }
+
+    protected fun type(@StringRes label: Int, text: String) = field(label).performTextReplacement(text)
+
+    protected fun createStore(name: String) {
+        ui.waitUntil(WAIT) { ui.onAllNodes(hasText(string(R.string.empty_action)) or hasText(string(R.string.new_store_link))).fetchSemanticsNodes().size == 1 }
+        ui.onNode(hasText(string(R.string.empty_action)) or hasText(string(R.string.new_store_link))).performClick()
+        type(R.string.field_name, name)
+        tap(string(R.string.save))
+        gone(string(R.string.new_store))
+        see(Names.clean(name))
+    }
+
+    protected companion object {
+        const val WAIT = 10_000L
+    }
+}

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cabas</string>
+    <string name="brand">Cabas</string>
+
+    <!-- Commun -->
+    <string name="back">Retour</string>
+    <string name="save">Enregistrer</string>
+    <string name="undo">Annuler</string>
+    <string name="delete">Supprimer</string>
+    <string name="keep">Garder</string>
+    <string name="field_name">Nom</string>
+    <string name="name_changed">Nom modifié</string>
+    <string name="leave_title">Quitter sans enregistrer\u00A0?</string>
+    <string name="leave_body">«\u00A0%1$s\u00A0» ne sera pas créé.</string>
+    <string name="leave_confirm">Quitter</string>
+    <string name="leave_cancel">Continuer la saisie</string>
+
+    <!-- Accueil -->
+    <plurals name="store_count">
+        <item quantity="one">%d magasin</item>
+        <item quantity="many">%d magasins</item>
+        <item quantity="other">%d magasins</item>
+    </plurals>
+    <string name="new_store_link">+ Nouveau magasin</string>
+    <string name="empty_title">Où faites-vous vos courses\u00A0?</string>
+    <string name="empty_body">Créez un premier magasin. Chacun aura sa propre liste.</string>
+    <string name="empty_action">Créer un magasin</string>
+    <plurals name="to_buy">
+        <item quantity="one">%d produit à acheter</item>
+        <item quantity="many">%d produits à acheter</item>
+        <item quantity="other">%d produits à acheter</item>
+    </plurals>
+    <string name="all_taken">Tout est pris</string>
+    <string name="list_empty_short">Liste vide</string>
+    <string name="settings">Réglages</string>
+
+    <!-- Magasin -->
+    <string name="new_store">Nouveau magasin</string>
+    <string name="store_name_hint">Ex.\u00A0: Leclerc, Pharmacie</string>
+    <string name="store_name_empty">Donnez un nom au magasin</string>
+    <string name="name_taken">«\u00A0%1$s\u00A0» existe déjà</string>
+    <string name="delete_store">Supprimer le magasin</string>
+    <string name="delete_store_title">Supprimer %1$s\u00A0?</string>
+    <string name="delete_store_empty">Sa liste est vide.</string>
+    <plurals name="delete_store_body">
+        <item quantity="one">Sa liste sera perdue\u00A0: %1$d produit, dont %2$d à acheter.</item>
+        <item quantity="many">Sa liste sera perdue\u00A0: %1$d produits, dont %2$d à acheter.</item>
+        <item quantity="other">Sa liste sera perdue\u00A0: %1$d produits, dont %2$d à acheter.</item>
+    </plurals>
+
+    <!-- Réglages -->
+    <string name="theme">Thème</string>
+    <string name="theme_phone">Comme le téléphone</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="version">Cabas, version %1$s</string>
+</resources>

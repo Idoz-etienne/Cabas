@@ -1,2 +1,40 @@
 # Cabas
-App de liste de courses
+
+App Android de liste de courses : une liste par magasin, à cocher en rayon. Elle fonctionne hors ligne, sans compte.
+
+## Installer
+
+Les APK sont dans les [versions publiées](https://github.com/Idoz-etienne/Cabas/releases) :
+
+- `Cabas-x.y.z.apk` : l'app.
+- `Cabas-x.y.z-debug.apk` : la version de test, « Cabas test ». Elle s'installe à côté de l'app, avec ses propres données.
+
+Android 10 ou plus récent. Chaque version s'installe par-dessus la précédente et garde les données.
+
+## Développer
+
+Il faut un JDK 21 et le SDK Android.
+
+```
+./gradlew :core:test :app:testDebugUnitTest   # tests unitaires et tests système sur JVM
+./gradlew :app:connectedDebugAndroidTest      # mêmes tests système, sur émulateur ou téléphone
+./gradlew :app:assembleDebug                  # APK de debug
+```
+
+- `core` : règles métier en Kotlin pur.
+- `app` : interface (Jetpack Compose) et données (Room).
+- `app/src/sharedTest` : tests système, joués sur la JVM et sur émulateur.
+- `app/schemas` : structure de chaque version de la base. Toute modification demande une migration.
+- [Traçabilité des tests et des user stories](docs/tracabilite.md).
+
+Les images des écrans sont produites par `ScreenshotsTest` dans `app/build/ecrans`.
+
+## Publier
+
+Augmenter `cabas.version` dans `gradle.properties` et compléter `CHANGELOG.md`. À la fusion dans `main`, la CI publie la version avec ses APK.
+
+L'APK de release est signé avec les secrets GitHub `CABAS_KEYSTORE_BASE64` et `CABAS_KEYSTORE_PASSWORD` (alias `cabas`). La clé de debug du dépôt est volontairement publique : elle ne signe que « Cabas test ».
+
+## Licences
+
+Le nom « Cabas » est écrit en [Fredoka](https://github.com/hafontia/Fredoka-One), sous [SIL Open Font License](app/src/main/assets/licences/Fredoka-OFL.txt).
