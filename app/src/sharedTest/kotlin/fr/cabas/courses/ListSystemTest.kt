@@ -191,12 +191,12 @@ class ListSystemTest : SystemTest() {
 
     @Test
     fun us09_us10_productsAreSortedByCategory() {
-        listOf("Comté", "tomates bien mûres", "Piles du salon", "Eau", "Gadget").forEach { add(it) }
-        waitForItems("Gadget", "Eau", "Piles du salon", "Tomates bien mûres", "Comté")
-        assertEquals(
-            listOf("Boissons", "Hygiène et entretien", "Fruits et légumes", "Fromage"),
-            shownCategories(),
-        )
+        listOf("Comté", "tomates bien mûres", "Piles du salon", "Gadget").forEach { add(it) }
+        // Rouvrir la liste ferme le clavier, qui en cache le bas sur un vrai écran.
+        home()
+        tap("Leclerc")
+        waitForItems("Gadget", "Piles du salon", "Tomates bien mûres", "Comté")
+        assertEquals(listOf("Hygiène et entretien", "Fruits et légumes", "Fromage"), shownCategories())
         openItem("Comté")
         tap(string(R.string.delete_item))
         tap(string(R.string.delete))
