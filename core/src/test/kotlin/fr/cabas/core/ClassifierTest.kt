@@ -52,13 +52,17 @@ class ClassifierTest {
     )
 
     @Test
-    fun `US-09 avec des mots en plus, le nom connu le plus long l'emporte`() = check(
+    fun `US-09 avec des mots en plus, le premier nom connu l'emporte`() = check(
         "tomates bien mûres" to "Fruits et légumes",
         "2 tomates" to "Fruits et légumes",
         "Pommes de terre nouvelles" to "Fruits et légumes",
         "pâté de canard" to "Charcuterie",
         "gigot d'agneau de lait" to "Boucherie",
         "tranches d'ananas" to "Fruits et légumes",
+        "yaourts aux framboises" to "Crèmerie",
+        "soupe de tomates" to "Épicerie",
+        "pizza au saumon" to "Surgelés",
+        "glace à la framboise" to "Surgelés",
     )
 
     @Test
@@ -71,10 +75,11 @@ class ClassifierTest {
     )
 
     @Test
-    fun `US-09 a longueur egale, le premier mot l'emporte`() {
-        val two = mapOf("abc" to 1, "xyz" to 2)
-        assertEquals(1, Classifier.categoryOf("abc xyz", two))
-        assertEquals(2, Classifier.categoryOf("xyz abc", two))
-        assertNull(Classifier.categoryOf("abcxyz", two))
+    fun `US-09 au meme endroit, le nom le plus long l'emporte`() {
+        val some = mapOf("abc" to 1, "abc de" to 2, "wxyz" to 3)
+        assertEquals(2, Classifier.categoryOf("abc de wxyz", some))
+        assertEquals(1, Classifier.categoryOf("abc wxyz", some))
+        assertEquals(3, Classifier.categoryOf("wxyz abc", some))
+        assertNull(Classifier.categoryOf("abcwxyz", some))
     }
 }

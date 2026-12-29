@@ -4,8 +4,8 @@ package fr.cabas.core
 object Classifier {
     /**
      * [known] : catégorie de chaque produit classé, par forme de comparaison.
-     * À défaut du nom exact, le nom connu le plus long contenu dans [key] l'emporte :
-     * « tomates bien mûres » suit « Tomates ». À longueur égale, le premier dans la phrase.
+     * À défaut du nom exact, le premier nom connu de la phrase l'emporte : « yaourts aux framboises » suit
+     * « Yaourts ». S'ils commencent au même mot, le plus long : « pommes de terre nouvelles » suit « Pommes de terre ».
      */
     fun <C : Any> categoryOf(key: String, known: Map<String, C>): C? {
         known[key]?.let { return it }
@@ -16,7 +16,7 @@ object Classifier {
                 val at = phrase.indexOf(inside)
                 if (inside.isBlank() || at < 0) null else Match(category, inside.length, at)
             }
-            .minWithOrNull(compareBy({ -it.length }, { it.at }))
+            .minWithOrNull(compareBy({ it.at }, { -it.length }))
             ?.category
     }
 
