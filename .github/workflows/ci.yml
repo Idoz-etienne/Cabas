@@ -68,11 +68,16 @@ jobs:
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
       - uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          # Android 16 et l'écran d'un Galaxy A35 5G, le premier téléphone visé.
+          api-level: 36
+          target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: ./gradlew :app:connectedDebugAndroidTest
+          script: |
+            adb shell wm size 1080x2340
+            adb shell wm density 450
+            ./gradlew :app:connectedDebugAndroidTest
       - name: Écrire les échecs dans le journal
         if: failure()
         run: |

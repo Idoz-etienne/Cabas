@@ -1,12 +1,15 @@
 package fr.cabas.courses
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -15,6 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import fr.cabas.core.Names
 import fr.cabas.courses.data.ThemeChoice
 import kotlin.concurrent.thread
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
@@ -63,8 +67,42 @@ abstract class SystemTest {
         ui.onNode(hasText(string(R.string.empty_action)) or hasText(string(R.string.new_store_link))).performClick()
         type(R.string.field_name, name)
         tap(string(R.string.save))
-        gone(string(R.string.new_store))
+        field(R.string.add_product)
         see(Names.clean(name))
+    }
+
+    /** Crée un magasin puis revient à l'accueil. */
+    protected fun createStoreThenHome(name: String) {
+        createStore(name)
+        home()
+    }
+
+    protected fun home() {
+        tap(string(R.string.back))
+        see(string(R.string.new_store_link))
+        gone(string(R.string.back))
+    }
+
+    protected fun add(name: String, quantity: String = "") {
+        type(R.string.add_product, name)
+        type(R.string.quantity, quantity)
+        ui.onNodeWithContentDescription(string(R.string.add)).performClick()
+    }
+
+    protected fun box(name: String): SemanticsNodeInteraction {
+        val matcher = isToggleable() and hasContentDescription(name)
+        ui.waitUntilExactlyOneExists(matcher, WAIT)
+        return ui.onNode(matcher)
+    }
+
+    /** Noms des produits, de haut en bas de l'écran. */
+    protected fun shownItems(): List<String> = ui.onAllNodes(isToggleable()).fetchSemanticsNodes()
+        .sortedBy { it.positionInRoot.y }
+        .map { it.config[SemanticsProperties.ContentDescription].first() }
+
+    protected fun waitForItems(vararg names: String) {
+        runCatching { ui.waitUntil(WAIT) { shownItems() == names.toList() } }
+        assertEquals(names.toList(), shownItems())
     }
 
     protected companion object {

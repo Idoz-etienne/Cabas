@@ -1,10 +1,13 @@
 package fr.cabas.courses
 
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import fr.cabas.courses.data.ThemeChoice
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 /** Images des vrais écrans, avec des données crédibles, dans app/build/ecrans. Aucune comparaison. */
 class ScreenshotsTest : SystemTest() {
@@ -14,6 +17,11 @@ class ScreenshotsTest : SystemTest() {
     @Test
     fun dark() = capture(ThemeChoice.Dark, "sombre")
 
+    /** Petit téléphone et très gros texte : rien ne doit être coupé. */
+    @Test
+    @Config(qualifiers = "fr-w360dp-h740dp-xxhdpi", fontScale = 1.5f)
+    fun bigText() = capture(ThemeChoice.Light, "gros-texte")
+
     private fun capture(theme: ThemeChoice, suffix: String) {
         ui.runOnUiThread { app.theme.set(theme) }
         see(string(R.string.empty_title))
@@ -21,6 +29,32 @@ class ScreenshotsTest : SystemTest() {
         seed()
         see("Leclerc")
         shot("accueil-$suffix")
+        tap("Leclerc")
+        see("Tomates")
+        shot("liste-$suffix")
+        box("Citrons").performClick()
+        ui.waitUntil(WAIT) { shownItems().indexOf("Citrons") != 1 }
+        shot("liste-coches-$suffix")
+        tap("Tomates")
+        see(string(R.string.delete_item))
+        shot("produit-$suffix")
+        tap(string(R.string.delete_item))
+        see(string(R.string.delete))
+        ui.waitForIdle()
+        ui.onNode(isDialog()).captureRoboImage("build/ecrans/confirmation-$suffix.png")
+        tap(string(R.string.keep))
+        tap(string(R.string.back))
+        gone(string(R.string.delete_item))
+        tap(string(R.string.edit))
+        see(string(R.string.delete_store))
+        shot("magasin-$suffix")
+        tap(string(R.string.back))
+        gone(string(R.string.delete_store))
+        home()
+        tap("Biocoop")
+        see(string(R.string.back_home))
+        shot("tout-est-pris-$suffix")
+        home()
         tap(string(R.string.new_store_link))
         type(R.string.field_name, "Marché")
         shot("nouveau-magasin-$suffix")
@@ -32,13 +66,25 @@ class ScreenshotsTest : SystemTest() {
     }
 
     private fun seed() = runBlocking {
-        val stores = listOf("Leclerc", "Pharmacie", "Boucherie", "Biocoop").map { app.stores.create(it).first!! }
-        val sql = app.database.openHelper.writableDatabase
-        listOf("Tomates", "Riz", "Pain").forEachIndexed { i, name ->
-            sql.execSQL("INSERT INTO item (storeId, productKey, name, quantity, position, checkedAt) VALUES (${stores[0]}, '$name', '$name', '', $i, NULL)")
+        suspend fun store(name: String, vararg items: Pair<String, String>): List<Long> {
+            val id = app.stores.create(name).first!!
+            return items.map { app.items.add(id, it.first, it.second).second!! }
         }
-        sql.execSQL("INSERT INTO item (storeId, productKey, name, quantity, position, checkedAt) VALUES (${stores[3]}, 'farine', 'Farine', '', 1, 5)")
-        app.database.invalidationTracker.refreshVersionsAsync()
+        val leclerc = store(
+            "Leclerc",
+            "Tomates" to "1 kg",
+            "Citrons" to "4",
+            "Bananes" to "",
+            "Beurre demi-sel" to "250 g",
+            "Lait demi-écrémé" to "6 briques",
+            "Pain de campagne" to "",
+            "Comté" to "300 g",
+            "Café moulu" to "2 paquets",
+        )
+        listOf(2, 5).forEach { app.items.setChecked(leclerc[it], true) }
+        store("Pharmacie", "Pansements" to "", "Paracétamol" to "2 boîtes", "Dentifrice" to "")
+        store("Boucherie", "Poulet fermier" to "1", "Steaks hachés" to "4")
+        store("Biocoop", "Lentilles vertes" to "500 g", "Farine" to "1 kg").forEach { app.items.setChecked(it, true) }
     }
 
     private fun shot(name: String) {

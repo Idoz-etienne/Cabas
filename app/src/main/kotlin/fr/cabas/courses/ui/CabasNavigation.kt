@@ -18,6 +18,8 @@ import fr.cabas.courses.CabasApp
 import fr.cabas.courses.ui.common.LocalMessenger
 import fr.cabas.courses.ui.common.Messenger
 import fr.cabas.courses.ui.home.HomeScreen
+import fr.cabas.courses.ui.list.ItemScreen
+import fr.cabas.courses.ui.list.ListScreen
 import fr.cabas.courses.ui.settings.SettingsScreen
 import fr.cabas.courses.ui.store.EditStoreScreen
 import fr.cabas.courses.ui.store.NewStoreScreen
@@ -25,8 +27,14 @@ import fr.cabas.courses.ui.store.NewStoreScreen
 private object Routes {
     const val HOME = "accueil"
     const val NEW_STORE = "nouveau-magasin"
+    const val LIST = "liste/{id}"
+    const val ITEM = "liste/{id}/produit/{item}"
     const val STORE = "magasin/{id}"
     const val SETTINGS = "reglages"
+
+    fun list(id: Long) = "liste/$id"
+
+    fun item(store: Long, id: Long) = "liste/$store/produit/$id"
 
     fun store(id: Long) = "magasin/$id"
 }
@@ -48,7 +56,7 @@ fun CabasNavigation(app: CabasApp) {
                 HomeScreen(
                     app.stores,
                     onNewStore = { nav.open(entry, Routes.NEW_STORE) },
-                    onOpenStore = { nav.open(entry, Routes.store(it)) },
+                    onOpenStore = { nav.open(entry, Routes.list(it)) },
                     onSettings = { nav.open(entry, Routes.SETTINGS) },
                 )
             }
@@ -56,7 +64,32 @@ fun CabasNavigation(app: CabasApp) {
                 NewStoreScreen(
                     app.stores,
                     onBack = { nav.back(entry) },
-                    onCreated = { nav.back(entry) },
+                    onCreated = { id ->
+                        nav.navigate(Routes.list(id)) { popUpTo(Routes.HOME) }
+                    },
+                )
+            }
+            composable(Routes.LIST, idArgument) { entry ->
+                ListScreen(
+                    app.stores,
+                    app.items,
+                    entry.routeId,
+                    onBack = { nav.back(entry) },
+                    onEditStore = { nav.open(entry, Routes.store(entry.routeId)) },
+                    onOpenItem = { nav.open(entry, Routes.item(entry.routeId, it)) },
+                )
+            }
+            composable(
+                Routes.ITEM,
+                idArgument + navArgument("item") { type = NavType.LongType },
+            ) { entry ->
+                ItemScreen(
+                    app.stores,
+                    app.items,
+                    entry.routeId,
+                    entry.arguments!!.getLong("item"),
+                    app.scope,
+                    onBack = { nav.back(entry) },
                 )
             }
             composable(Routes.STORE, idArgument) { entry ->
