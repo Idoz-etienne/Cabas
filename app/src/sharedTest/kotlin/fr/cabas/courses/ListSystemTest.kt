@@ -1,14 +1,21 @@
 package fr.cabas.courses
 
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.room.withTransaction
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -103,6 +110,9 @@ class ListSystemTest : SystemTest() {
 
     @Test
     fun us06_theHintStaysUntilTheFirstLongPress() {
+        home()
+        app.help.longPressKnown = false
+        createStore("Marché")
         gone(string(R.string.long_press_hint))
         add("Tomates")
         see(string(R.string.long_press_hint))
@@ -194,6 +204,25 @@ class ListSystemTest : SystemTest() {
         home()
         tap("Biocoop")
         waitForItems("Bananes", "Citrons")
+    }
+
+    /** La base est occupée : la coche attend encore son tour quand l'écran disparaît. */
+    @Test
+    fun aCheckIsKeptWhenTheScreenLeavesAtOnce() {
+        add("Tomates")
+        add("Carottes")
+        waitForItems("Tomates", "Carottes")
+        val busy = CompletableDeferred<Unit>()
+        CoroutineScope(Dispatchers.IO).launch {
+            app.database.withTransaction {
+                busy.complete(Unit)
+                delay(1500)
+            }
+        }
+        runBlocking { busy.await() }
+        box("Tomates").performClick()
+        ui.activityRule.scenario.recreate()
+        waitForItems("Carottes", "Tomates")
     }
 
     @Test

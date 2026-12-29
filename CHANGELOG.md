@@ -14,6 +14,7 @@ Les produits se rangent seuls par catégorie.
 
 - Un mode d'emploi en quatre gestes, dans les Réglages.
 - Une ligne d'aide dans les listes, jusqu'au premier appui long (US-06).
+- Une coche ou un ajout n'est plus perdu si l'écran disparaît dans l'instant qui suit.
 
 ## 0.2.1 (29 décembre 2026)
 
