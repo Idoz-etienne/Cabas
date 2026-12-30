@@ -12,12 +12,14 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTouchInput
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import fr.cabas.core.Catalogue
 import org.junit.Assert.assertEquals
-import kotlinx.coroutines.flow.first
 import org.junit.Test
 
 class CategoriesSystemTest : SystemTest() {
@@ -56,23 +58,21 @@ class CategoriesSystemTest : SystemTest() {
         ui.onNode(hasText(string(text))).performScrollTo().performClick()
     }
 
+    /** Ferme le clavier par sa touche « Terminé » : en s'ouvrant, il ramène la page sur le champ, et l'appui suivant viserait à côté. */
+    private fun typeName(name: String) {
+        type(R.string.field_name, name)
+        field(R.string.field_name).performImeAction()
+        ui.waitUntil(WAIT) {
+            val insets = ViewCompat.getRootWindowInsets(ui.activity.window.decorView)
+            insets?.isVisible(WindowInsetsCompat.Type.ime()) != true
+        }
+        ui.waitForIdle()
+    }
+
     private fun create(name: String) {
         tap(string(R.string.new_category_link))
-        type(R.string.field_name, name)
+        typeName(name)
         scrollAndTap(R.string.save)
-        // PROVISOIRE
-        val end = System.currentTimeMillis() + 4000
-        while (shownRows().isEmpty() && System.currentTimeMillis() < end) { ui.waitForIdle(); Thread.sleep(50) }
-        if (shownRows().isEmpty()) {
-            fun state() = "base=" + kotlinx.coroutines.runBlocking { app.categories.categories.first().any { it.name == name } } +
-                " bouton=" + ui.onAllNodes(hasText(string(R.string.save))).fetchSemanticsNodes().map { it.boundsInRoot } +
-                " cycle=" + ui.activity.lifecycle.currentState + " focus=" + ui.activity.hasWindowFocus() + " " + onScreen()
-            val before = state()
-            scrollAndTap(R.string.save)
-            Thread.sleep(1500)
-            ui.waitForIdle()
-            org.junit.Assert.fail("DIAG avant: $before || après un second toucher: ${state()}")
-        }
         waitForRows(provided + name)
     }
 
@@ -107,7 +107,7 @@ class CategoriesSystemTest : SystemTest() {
     fun us14_aNameAlreadyTakenIsRefusedAndLeavingAsksFirst() {
         openCategories()
         tap(string(R.string.new_category_link))
-        type(R.string.field_name, "boissons")
+        typeName("boissons")
         scrollAndTap(R.string.save)
         see(string(R.string.name_taken, "Boissons"))
         tap(string(R.string.back))
