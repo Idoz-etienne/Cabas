@@ -23,9 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,7 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import fr.cabas.core.Reorder
 import fr.cabas.courses.R
 import fr.cabas.courses.data.StoreRepository
 import fr.cabas.courses.data.StoreSummary
@@ -58,6 +54,7 @@ import fr.cabas.courses.ui.common.TextLink
 import fr.cabas.courses.ui.common.card
 import fr.cabas.courses.ui.common.isBigText
 import fr.cabas.courses.ui.common.moveActions
+import fr.cabas.courses.ui.common.rememberChosenOrder
 import fr.cabas.courses.ui.theme.BrandFont
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.CoroutineScope
@@ -141,32 +138,24 @@ fun HomeScreen(
 private fun Stores(list: List<StoreSummary>, onOpen: (Long) -> Unit, modifier: Modifier, onOrder: (List<Long>) -> Unit) {
     val messenger = LocalMessenger.current
     val scroll = rememberScrollState()
-    // L'ordre choisi s'affiche sans attendre qu'il soit enregistré, et sans revenir en arrière entre deux enregistrements.
-    var mine by remember { mutableStateOf<List<Long>?>(null) }
-    val chosen = Reorder.show(list.map { it.id }, mine)
+    val order = rememberChosenOrder(list.map { it.id }, onOrder)
     val byId = list.associateBy { it.id }
-
-    fun reorder(order: List<Long>) {
-        mine = order
-        onOrder(order)
-    }
 
     // La marge du haut laisse voir le trait d'arrivée au-dessus du premier magasin.
     Column(modifier.testTag("defiler").verticalScroll(scroll).padding(start = ScreenMargin, end = ScreenMargin, top = 10.dp, bottom = 20.dp)) {
         ReorderColumn(
-            chosen,
+            order.ids,
             scroll,
-            ::reorder,
+            order.change,
             spacing = 12.dp,
             shape = CardShape,
             onTap = { messenger.show(R.string.drag_hint) },
         ) { id, handle ->
-            val index = chosen.indexOf(id)
             StoreCard(
                 byId.getValue(id),
                 onOpen = { onOpen(id) },
-                onUp = { reorder(Reorder.move(chosen, id, chosen.getOrNull(index - 2))) }.takeIf { index > 0 },
-                onDown = { reorder(Reorder.move(chosen, id, chosen[index + 1])) }.takeIf { index < chosen.lastIndex },
+                onUp = order.up(id),
+                onDown = order.down(id),
             ) {
                 DragHandle(handle.testTag("poignee-$id"))
             }

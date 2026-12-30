@@ -28,15 +28,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import fr.cabas.core.Names
 import fr.cabas.courses.R
 import fr.cabas.courses.ui.theme.CabasTheme
 
@@ -220,15 +223,21 @@ fun LabeledField(
                 imeAction = ImeAction.Done,
             ),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = colors.card,
-                unfocusedContainerColor = colors.card,
-                focusedBorderColor = colors.text,
-                unfocusedBorderColor = colors.line,
-                cursorColor = colors.text,
-            ),
+            colors = fieldColors(),
         )
     }
+}
+
+@Composable
+fun fieldColors(): TextFieldColors {
+    val colors = CabasTheme.colors
+    return OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = colors.card,
+        unfocusedContainerColor = colors.card,
+        focusedBorderColor = colors.text,
+        unfocusedBorderColor = colors.line,
+        cursorColor = colors.text,
+    )
 }
 
 /** Contenu d'une page de formulaire. */
@@ -293,4 +302,26 @@ fun ConfirmDialog(
             )
         }
     }
+}
+
+/** Quitter une création en cours de saisie. */
+@Composable
+fun LeaveDialog(name: String, onLeave: () -> Unit, onStay: () -> Unit) = ConfirmDialog(
+    title = stringResource(R.string.leave_title),
+    body = stringResource(R.string.leave_body, Names.clean(name)),
+    confirm = stringResource(R.string.leave_confirm),
+    cancel = stringResource(R.string.leave_cancel),
+    onConfirm = onLeave,
+    onCancel = onStay,
+)
+
+/** Garde la dernière valeur connue : après une suppression, la page s'efface sans clignoter. */
+@Composable
+fun <T : Any> rememberLast(value: T?): T? {
+    val last = remember { mutableListOf<T>() }
+    if (value != null) {
+        last.clear()
+        last += value
+    }
+    return last.firstOrNull()
 }

@@ -16,7 +16,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -92,6 +91,8 @@ class ItemDragState(private val list: LazyListState) {
         return last ?: stops.takeWhile { it.key !in visible }.lastOrNull().takeIf { seen.isNotEmpty() }
     }
 
+    private fun row(id: Long): ListRow.Product? = rows.firstNotNullOfOrNull { row -> (row as? ListRow.Product)?.takeIf { it.item.id == id } }
+
     private fun category(product: ListRow.Product): Long? = product.card.takeIf { it != 0L }
 
     internal val drop: ItemDrop?
@@ -109,7 +110,7 @@ class ItemDragState(private val list: LazyListState) {
     /** Vrai pour la catégorie où le produit arriverait, si ce n'est pas déjà la sienne. */
     fun entering(category: Long): Boolean {
         val moved = item?.takeIf { following } ?: return false
-        return drop?.category == category && rows.none { it is ListRow.Product && it.item.id == moved.id && it.card == category }
+        return drop?.category == category && row(moved.id)?.card != category
     }
 
     /** Hauteur du trait d'arrivée. */
@@ -123,13 +124,13 @@ class ItemDragState(private val list: LazyListState) {
 
     /** Les produits à acheter de la même carte. */
     internal fun neighbours(id: Long): List<Long> {
-        val card = rows.filterIsInstance<ListRow.Product>().firstOrNull { it.item.id == id }?.card
+        val card = row(id)?.card
         return rows.filterIsInstance<ListRow.Product>().filter { it.card == card && !it.item.checked }.map { it.item.id }
     }
 
     /** Vrai si [drop] laisse [id] où il est. */
     internal fun same(id: Long, drop: ItemDrop): Boolean {
-        val product = rows.filterIsInstance<ListRow.Product>().firstOrNull { it.item.id == id } ?: return true
+        val product = row(id) ?: return true
         val mates = neighbours(id)
         return category(product) == drop.category && mates.getOrNull(mates.indexOf(id) - 1) == drop.after
     }

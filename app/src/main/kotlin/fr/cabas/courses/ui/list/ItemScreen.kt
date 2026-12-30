@@ -22,16 +22,16 @@ import fr.cabas.courses.R
 import fr.cabas.courses.data.CategoryRepository
 import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.StoreRepository
+import fr.cabas.courses.ui.common.AutoSaveField
 import fr.cabas.courses.ui.common.CategoryPicker
 import fr.cabas.courses.ui.common.ConfirmDialog
 import fr.cabas.courses.ui.common.FormColumn
 import fr.cabas.courses.ui.common.Header
-import fr.cabas.courses.ui.common.LabeledField
 import fr.cabas.courses.ui.common.LocalMessenger
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.TextLink
 import fr.cabas.courses.ui.common.rememberAutoSave
-import fr.cabas.courses.ui.common.saveOnBlur
+import fr.cabas.courses.ui.common.rememberLast
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -50,12 +50,9 @@ fun ItemScreen(
     val items by remember(storeId) { repository.items(storeId) }.collectAsStateWithLifecycle(initialValue = emptyList())
     val categories by categoryRepository.categories.collectAsStateWithLifecycle(initialValue = null)
     val store by remember(storeId) { stores.store(storeId) }.collectAsStateWithLifecycle(initialValue = null)
-    // Garde le dernier état connu : après la suppression, la page s'efface sans clignoter.
-    val last = remember { arrayOfNulls<ListItem>(1) }
-    items.firstOrNull { it.id == itemId }?.let { last[0] = it }
+    val item = rememberLast(items.firstOrNull { it.id == itemId })
     Screen {
-        val item = last[0] ?: return@Screen
-        EditItem(item, store?.name.orEmpty(), categories ?: return@Screen, repository, appScope, onBack)
+        EditItem(item ?: return@Screen, store?.name.orEmpty(), categories ?: return@Screen, repository, appScope, onBack)
     }
 }
 
@@ -103,27 +100,8 @@ private fun ColumnScope.EditItem(
     BackHandler { leave() }
     Header(stringResource(R.string.product), ::leave)
     FormColumn {
-        LabeledField(
-            stringResource(R.string.field_name),
-            name.text,
-            { name.text = it },
-            Modifier.saveOnBlur(name),
-            onDone = {
-                name.flush()
-                focus.clearFocus()
-            },
-        )
-        LabeledField(
-            stringResource(R.string.quantity_optional),
-            quantity.text,
-            { quantity.text = it },
-            Modifier.saveOnBlur(quantity),
-            placeholder = stringResource(R.string.quantity_hint),
-            onDone = {
-                quantity.flush()
-                focus.clearFocus()
-            },
-        )
+        AutoSaveField(stringResource(R.string.field_name), name)
+        AutoSaveField(stringResource(R.string.quantity_optional), quantity, stringResource(R.string.quantity_hint))
         CategoryPicker(
             stringResource(R.string.category_everywhere),
             categories,

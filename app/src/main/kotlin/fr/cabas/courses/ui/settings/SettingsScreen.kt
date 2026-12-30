@@ -29,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -74,12 +73,7 @@ fun SettingsScreen(
     Screen {
         Header(stringResource(R.string.settings), onBack)
         FormColumn {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(R.string.help),
-                    Modifier.semantics { heading() },
-                    fontWeight = FontWeight.Bold,
-                )
+            Section(R.string.help) {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -91,21 +85,11 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(stringResource(R.string.guide), Modifier.weight(1f))
-                    Icon(
-                        painterResource(R.drawable.ic_back),
-                        null,
-                        Modifier.scale(scaleX = -1f, scaleY = 1f),
-                        tint = colors.secondary,
-                    )
+                    Icon(painterResource(R.drawable.ic_next), null, tint = colors.secondary)
                 }
             }
             CheckSection(check)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(R.string.theme),
-                    Modifier.semantics { heading() },
-                    fontWeight = FontWeight.Bold,
-                )
+            Section(R.string.theme) {
                 Column(Modifier.fillMaxWidth().card().clip(CardShape).selectableGroup()) {
                     ThemeChoice.entries.forEachIndexed { index, choice ->
                         if (index > 0) HorizontalDivider(color = colors.chip)
@@ -125,6 +109,15 @@ fun SettingsScreen(
     }
 }
 
+/** Un groupe de réglages, sous son titre. */
+@Composable
+internal fun Section(@StringRes title: Int, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(title), Modifier.semantics { heading() }, fontWeight = FontWeight.Bold)
+        content()
+    }
+}
+
 /** US-22 : la dernière façon active est grisée et dit pourquoi. */
 @Composable
 private fun CheckSection(check: CheckPreference) {
@@ -135,8 +128,7 @@ private fun CheckSection(check: CheckPreference) {
         if (!check.set(next)) messenger.show(R.string.check_ways_last)
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.check_ways), Modifier.semantics { heading() }, fontWeight = FontWeight.Bold)
+    Section(R.string.check_ways) {
         Column(Modifier.fillMaxWidth().card().clip(CardShape)) {
             SwitchRow(R.string.check_touch, R.string.check_touch_body, ways.touch, locked = !ways.slide) {
                 choose(ways.copy(touch = !ways.touch))

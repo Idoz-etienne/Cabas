@@ -25,8 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,8 +89,7 @@ fun BackupSection(stores: StoreRepository, backups: BackupRepository, appScope: 
     }
 
     val fileName = stringResource(R.string.export_file, LocalDate.now().toString())
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.backup), Modifier.semantics { heading() }, fontWeight = FontWeight.Bold)
+    Section(R.string.backup) {
         Column(Modifier.fillMaxWidth().card().clip(CardShape)) {
             Action(stringResource(R.string.export), stringResource(R.string.export_note)) {
                 open { exporting.launch(fileName) }

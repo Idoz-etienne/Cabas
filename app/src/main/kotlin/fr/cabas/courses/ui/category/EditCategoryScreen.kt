@@ -33,24 +33,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.cabas.core.Category
 import fr.cabas.core.CategoryProducts
 import fr.cabas.core.KnownProduct
-import fr.cabas.core.NameCheck
-import fr.cabas.core.Names
 import fr.cabas.core.PlaceDecision
 import fr.cabas.courses.R
 import fr.cabas.courses.data.CategoryRepository
 import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.ProductRepository
+import fr.cabas.courses.ui.common.AutoSaveField
 import fr.cabas.courses.ui.common.ConfirmDialog
 import fr.cabas.courses.ui.common.Header
-import fr.cabas.courses.ui.common.LabeledField
 import fr.cabas.courses.ui.common.LocalMessenger
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.ScreenMargin
 import fr.cabas.courses.ui.common.SearchField
 import fr.cabas.courses.ui.common.TextLink
-import fr.cabas.courses.ui.common.explain
-import fr.cabas.courses.ui.common.rememberAutoSave
-import fr.cabas.courses.ui.common.saveOnBlur
+import fr.cabas.courses.ui.common.rememberLast
+import fr.cabas.courses.ui.common.rememberNameAutoSave
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -74,12 +71,10 @@ fun EditCategoryScreen(
 ) {
     val categories by repository.categories.collectAsStateWithLifecycle(initialValue = emptyList())
     val known by items.known.collectAsStateWithLifecycle(initialValue = null)
-    // Garde le dernier état connu : après la suppression, la page s'efface sans clignoter.
-    val last = remember { arrayOfNulls<Category>(1) }
-    categories.firstOrNull { it.id == id }?.let { last[0] = it }
+    val category = rememberLast(categories.firstOrNull { it.id == id })
     Screen {
         EditCategory(
-            last[0] ?: return@Screen,
+            category ?: return@Screen,
             categories,
             known ?: return@Screen,
             repository,
@@ -117,20 +112,7 @@ private fun ColumnScope.EditCategory(
     val filtered = typed.isNotBlank()
     val shown = if (filtered || unfolded || found.size <= SHORT + 2) found else found.take(SHORT)
 
-    val name = rememberAutoSave(category.name, appScope) { raw ->
-        val before = category.name
-        if (Names.clean(raw) == before) return@rememberAutoSave before
-        when (val check = repository.rename(category.id, raw)) {
-            is NameCheck.Valid -> {
-                messenger.show(R.string.name_changed) { appScope.launch { repository.rename(category.id, before) } }
-                check.name
-            }
-            else -> {
-                messenger.explain(check, R.string.category_name_empty)
-                before
-            }
-        }
-    }
+    val name = rememberNameAutoSave(category.name, appScope, R.string.category_name_empty) { repository.rename(category.id, it) }
 
     // Le champ remonte en haut de la page : ses résultats restent visibles au-dessus du clavier.
     LaunchedEffect(searching, typed) {
@@ -167,16 +149,7 @@ private fun ColumnScope.EditCategory(
     ) {
         item(key = "nom") {
             Column(margin.padding(top = 8.dp)) {
-                LabeledField(
-                    stringResource(R.string.field_name),
-                    name.text,
-                    { name.text = it },
-                    Modifier.saveOnBlur(name),
-                    onDone = {
-                        name.flush()
-                        focus.clearFocus()
-                    },
-                )
+                AutoSaveField(stringResource(R.string.field_name), name)
             }
         }
         item(key = "icone") {

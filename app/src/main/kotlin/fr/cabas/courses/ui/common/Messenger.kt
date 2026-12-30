@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -69,8 +68,7 @@ fun MessageBar(modifier: Modifier = Modifier) {
     val messenger = LocalMessenger.current
     val current = messenger.current
     // Garde le dernier texte pendant le fondu de sortie.
-    val last = remember { arrayOfNulls<Message>(1) }
-    if (current != null) last[0] = current
+    val last = rememberLast(current)
     LaunchedEffect(current) {
         if (current != null) {
             delay(Messenger.DURATION_MS)
@@ -83,7 +81,7 @@ fun MessageBar(modifier: Modifier = Modifier) {
         enter = fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 3 },
         exit = fadeOut(tween(300)),
     ) {
-        val message = last[0] ?: return@AnimatedVisibility
+        val message = last ?: return@AnimatedVisibility
         val colors = CabasTheme.colors
         val shape = RoundedCornerShape(14.dp)
         Row(

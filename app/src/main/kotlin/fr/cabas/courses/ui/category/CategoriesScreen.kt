@@ -18,8 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -37,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.cabas.core.Category
-import fr.cabas.core.Reorder
 import fr.cabas.courses.R
 import fr.cabas.courses.data.CategoryRepository
 import fr.cabas.courses.data.ProductRepository
@@ -52,6 +49,7 @@ import fr.cabas.courses.ui.common.ScreenMargin
 import fr.cabas.courses.ui.common.card
 import fr.cabas.courses.ui.common.isBigText
 import fr.cabas.courses.ui.common.moveActions
+import fr.cabas.courses.ui.common.rememberChosenOrder
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -84,15 +82,8 @@ fun CategoriesScreen(
             }
             seen = list.size
         }
-        // L'ordre choisi s'affiche sans attendre qu'il soit enregistré, et sans revenir en arrière entre deux enregistrements.
-        var mine by remember { mutableStateOf<List<Long>?>(null) }
-        val chosen = Reorder.show(list.map { it.id }, mine)
+        val order = rememberChosenOrder(list.map { it.id }) { appScope.launch { repository.setOrder(it) } }
         val byId = list.associateBy { it.id }
-
-        fun reorder(order: List<Long>) {
-            mine = order
-            appScope.launch { repository.setOrder(order) }
-        }
 
         Column(
             Modifier
@@ -100,16 +91,14 @@ fun CategoriesScreen(
                 .verticalScroll(scroll)
                 .padding(start = ScreenMargin, end = ScreenMargin, top = 8.dp, bottom = 72.dp),
         ) {
-            ReorderColumn(chosen, scroll, ::reorder, Modifier.card()) { id, handle ->
-                val category = byId.getValue(id)
-                val index = chosen.indexOf(id)
+            ReorderColumn(order.ids, scroll, order.change, Modifier.card()) { id, handle ->
                 CategoryRow(
-                    category,
+                    byId.getValue(id),
                     sizes[id] ?: 0,
-                    last = index == chosen.lastIndex,
+                    last = id == order.ids.last(),
                     onOpen = { onOpen(id) },
-                    onUp = { reorder(Reorder.move(chosen, id, chosen.getOrNull(index - 2))) }.takeIf { index > 0 },
-                    onDown = { reorder(Reorder.move(chosen, id, chosen[index + 1])) }.takeIf { index < chosen.lastIndex },
+                    onUp = order.up(id),
+                    onDown = order.down(id),
                 ) {
                     DragHandle(handle.testTag("poignee-$id"))
                 }
