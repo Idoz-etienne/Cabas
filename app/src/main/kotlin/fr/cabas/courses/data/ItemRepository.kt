@@ -86,6 +86,14 @@ class ItemRepository(private val db: CabasDatabase, private val clock: Clock) {
         dao.get(id)?.let { products.setCategory(it.productKey, category) }
     }
 
+    /** US-19 et US-20 : pose le produit après [after], ou en tête de [category], qui devient la sienne partout. */
+    suspend fun move(id: Long, category: Long?, after: Long?) = db.withTransaction {
+        val item = dao.get(id) ?: return@withTransaction
+        val before = current(item.storeId)
+        if (before.single { it.id == id }.categoryId != category) products.setCategory(item.productKey, category)
+        ShoppingList.move(before, id, category, after).forEachIndexed { index, other -> dao.setPosition(other, index + 1L) }
+    }
+
     suspend fun delete(id: Long) = dao.delete(id)
 
     suspend fun deleteChecked(storeId: Long) = dao.deleteChecked(storeId)

@@ -148,6 +148,9 @@ interface ItemDao {
     @Update
     suspend fun update(item: ItemEntity)
 
+    @Query("UPDATE item SET position = :position WHERE id = :id")
+    suspend fun setPosition(id: Long, position: Long)
+
     @Query("DELETE FROM item WHERE id = :id")
     suspend fun delete(id: Long)
 

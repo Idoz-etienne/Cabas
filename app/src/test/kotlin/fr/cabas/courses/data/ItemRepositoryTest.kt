@@ -40,6 +40,37 @@ class ItemRepositoryTest {
     }
 
     @Test
+    fun `US-19 l'ordre choisi reste apres fermeture et ne change que cette liste`() = runBlocking<Unit> {
+        val store = stores.create("Leclerc").first!!
+        val other = stores.create("Biocoop").first!!
+        val ids = listOf("Gadget", "Bidule", "Machin").map { items.add(store, it, "").second!! }
+        listOf("Gadget", "Machin").forEach { items.add(other, it, "") }
+        items.move(ids[2], null, null)
+        db.close()
+        db = CabasDatabase.open(context, "test.db")
+        assertEquals(listOf("Machin", "Gadget", "Bidule"), names(store))
+        assertEquals(listOf("Gadget", "Machin"), names(other))
+        items.add(store, "Truc", "")
+        assertEquals(listOf("Machin", "Gadget", "Bidule", "Truc"), names(store))
+    }
+
+    @Test
+    fun `US-20 la categorie change dans tous les magasins`() = runBlocking<Unit> {
+        val store = stores.create("Leclerc").first!!
+        val other = stores.create("Biocoop").first!!
+        items.add(store, "Gadget", "")
+        val tomatoes = items.add(store, "Tomates", "").second!!
+        val id = items.add(store, "Bidule", "").second!!
+        items.add(other, "Bidule", "")
+        val category = items.items(store).first().single { it.id == tomatoes }.categoryId
+        items.move(id, category, null)
+        assertEquals(listOf("Gadget", "Bidule", "Tomates"), names(store))
+        assertEquals(category, items.items(other).first().single().categoryId)
+        items.move(id, null, null)
+        assertEquals(null, items.items(other).first().single().categoryId)
+    }
+
+    @Test
     fun `US-07 supprimer les coches garde le nom en memoire`() = runBlocking<Unit> {
         val store = stores.create("Leclerc").first!!
         val id = items.add(store, "Tomates", "").second!!

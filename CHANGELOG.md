@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.9.0 (30 décembre 2026)
+
+- Un produit à acheter se déplace dans sa liste : garder le doigt sur les points, puis déplacer (US-19).
+- Posé dans une autre catégorie, il en change après confirmation, pour tous les magasins (US-20).
+- En gros texte, la quantité passe sous le nom : les noms ne sont plus coupés.
+- La question avant de changer un produit de catégorie n'a plus de bouton rouge, réservé aux suppressions.
+
 ## 0.8.0 (30 décembre 2026)
 
 - Les magasins se rangent à l'accueil : garder le doigt sur les points, puis déplacer. L'ordre est conservé, export compris (US-18).

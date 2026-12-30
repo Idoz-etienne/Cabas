@@ -36,6 +36,7 @@ class SettingsSystemTest : SystemTest() {
             R.string.guide_add,
             R.string.guide_check,
             R.string.guide_edit,
+            R.string.guide_move,
             R.string.guide_clear,
             R.string.guide_group_categories,
             R.string.guide_categories,

@@ -269,6 +269,8 @@ class ListSystemTest : SystemTest() {
         home()
         tap("Leclerc")
         see("Surgelés")
+        // Sans cela, « Annuler » pourrait être celui du premier changement.
+        gone(string(R.string.category_changed))
         openItem("Gadget")
         chooseCategory("Surgelés", string(R.string.category_none))
         tap(string(R.string.undo))

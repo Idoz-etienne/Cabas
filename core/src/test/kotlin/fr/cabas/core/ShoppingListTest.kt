@@ -131,6 +131,34 @@ class ShoppingListTest {
     }
 
     @Test
+    fun `US-19 deplacer dans sa categorie, meme quand les categories sont melangees`() {
+        val items = listOf(
+            item(1, "eau").copy(categoryId = 1),
+            item(2, "comte").copy(categoryId = 3),
+            item(3, "jus").copy(categoryId = 1),
+            item(4, "cidre").copy(categoryId = 1),
+        )
+        assertEquals(listOf(4L, 1L, 2L, 3L), ShoppingList.move(items, 4, category = 1, after = null))
+        assertEquals(listOf(2L, 3L, 1L, 4L), ShoppingList.move(items, 1, category = 1, after = 3))
+        assertEquals(listOf(1L, 2L, 3L, 4L), ShoppingList.move(items, 9, category = 1, after = 3))
+        assertEquals(listOf(1L, 3L, 2L, 4L), ShoppingList.move(items, 3, category = 1, after = 1))
+    }
+
+    @Test
+    fun `US-19 un produit coche garde sa place parmi les autres`() {
+        val items = listOf(item(1, "eau"), item(2, "jus", checkedAt = 9), item(3, "cidre"))
+        assertEquals(listOf(3L, 1L, 2L), ShoppingList.move(items, 3, category = null, after = null))
+        assertEquals(listOf(2L, 3L, 1L), ShoppingList.move(items, 1, category = null, after = 3))
+    }
+
+    @Test
+    fun `US-20 poser en tete d'une autre categorie, ou dans une categorie vide`() {
+        val items = listOf(item(1, "eau").copy(categoryId = 1), item(2, "comte").copy(categoryId = 3), item(3, "brie").copy(categoryId = 3))
+        assertEquals(listOf(2L, 1L, 3L), ShoppingList.move(items, 2, category = 1, after = null).let { listOf(it[0], it[1], it[2]) })
+        assertEquals(listOf(1L, 2L, 3L), ShoppingList.move(items, 2, category = 7, after = null))
+    }
+
+    @Test
     fun `US-10 un produit dont la categorie n'existe plus est non classe`() =
         assertEquals(listOf(Triple(null, listOf(1L), false)), sorted(listOf(item(1, "eau").copy(categoryId = 99))))
 }

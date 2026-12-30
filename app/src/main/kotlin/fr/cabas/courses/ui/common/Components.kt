@@ -244,6 +244,7 @@ fun ColumnScope.FormColumn(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
+/** [danger] : rien ne se perd quand il est faux, le bouton n'est pas rouge. */
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -252,6 +253,7 @@ fun ConfirmDialog(
     cancel: String,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
+    danger: Boolean = true,
 ) {
     val colors = CabasTheme.colors
     // Le clavier ne doit pas rester ouvert derrière la question.
@@ -279,8 +281,8 @@ fun ConfirmDialog(
                     focus.clearFocus()
                     onConfirm()
                 },
-                background = colors.danger,
-                color = colors.onDanger,
+                background = if (danger) colors.danger else colors.button,
+                color = if (danger) colors.onDanger else colors.onButton,
             )
             BigButton(
                 cancel,
