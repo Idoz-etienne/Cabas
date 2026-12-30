@@ -1,9 +1,8 @@
 package fr.cabas.courses.ui
 
 import android.net.Uri
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -66,12 +65,16 @@ fun CabasNavigation(app: CabasApp) {
         NavHost(
             nav,
             startDestination = Routes.HOME,
-            enterTransition = { fadeIn(tween(300)) },
-            exitTransition = { fadeOut(tween(300)) },
+            // D'un écran à l'autre sans transition, y compris pendant le geste de retour d'Android.
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            predictivePopEnterTransition = { EnterTransition.None },
+            predictivePopExitTransition = { ExitTransition.None },
         ) {
             composable(Routes.HOME) { entry ->
                 HomeScreen(
                     app.stores,
+                    app.scope,
                     onNewStore = { nav.open(entry, Routes.NEW_STORE) },
                     onOpenStore = { nav.open(entry, Routes.list(it)) },
                     onCategories = { nav.open(entry, Routes.CATEGORIES) },
@@ -190,7 +193,7 @@ fun CabasNavigation(app: CabasApp) {
     }
 }
 
-/** Un double appui pendant le fondu n'ouvre pas deux fois la page et ne vide pas la pile. */
+/** Un double appui n'ouvre pas deux fois la page et ne vide pas la pile. */
 private fun NavHostController.open(from: NavBackStackEntry, route: String) {
     if (from.lifecycle.currentState == Lifecycle.State.RESUMED) navigate(route)
 }

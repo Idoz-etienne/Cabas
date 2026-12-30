@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,8 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -26,9 +23,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -42,22 +43,30 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.cabas.core.Reorder
 import fr.cabas.courses.R
 import fr.cabas.courses.data.StoreRepository
 import fr.cabas.courses.data.StoreSummary
 import fr.cabas.courses.ui.common.BigButton
 import fr.cabas.courses.ui.common.CardShape
+import fr.cabas.courses.ui.common.DragHandle
+import fr.cabas.courses.ui.common.LocalMessenger
+import fr.cabas.courses.ui.common.ReorderColumn
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.ScreenMargin
 import fr.cabas.courses.ui.common.TextLink
 import fr.cabas.courses.ui.common.card
 import fr.cabas.courses.ui.common.isBigText
+import fr.cabas.courses.ui.common.moveActions
 import fr.cabas.courses.ui.theme.BrandFont
 import fr.cabas.courses.ui.theme.CabasTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
     repository: StoreRepository,
+    appScope: CoroutineScope,
     onNewStore: () -> Unit,
     onOpenStore: (Long) -> Unit,
     onCategories: () -> Unit,
@@ -122,12 +131,43 @@ fun HomeScreen(
                 )
                 TextLink(stringResource(R.string.new_store_link), onNewStore, inset = 0)
             }
-            LazyColumn(
-                Modifier.weight(1f),
-                contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 4.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            Stores(list, onOpenStore, Modifier.weight(1f)) { appScope.launch { repository.setOrder(it) } }
+        }
+    }
+}
+
+/** US-18 */
+@Composable
+private fun Stores(list: List<StoreSummary>, onOpen: (Long) -> Unit, modifier: Modifier, onOrder: (List<Long>) -> Unit) {
+    val messenger = LocalMessenger.current
+    val scroll = rememberScrollState()
+    // L'ordre choisi s'affiche sans attendre qu'il soit enregistré.
+    var chosen by remember(list) { mutableStateOf(list.map { it.id }) }
+    val byId = list.associateBy { it.id }
+
+    fun reorder(order: List<Long>) {
+        chosen = order
+        onOrder(order)
+    }
+
+    // La marge du haut laisse voir le trait d'arrivée au-dessus du premier magasin.
+    Column(modifier.verticalScroll(scroll).padding(start = ScreenMargin, end = ScreenMargin, top = 10.dp, bottom = 20.dp)) {
+        ReorderColumn(
+            chosen,
+            scroll,
+            ::reorder,
+            spacing = 12.dp,
+            shape = CardShape,
+            onTap = { messenger.show(R.string.drag_hint) },
+        ) { id, handle ->
+            val index = chosen.indexOf(id)
+            StoreCard(
+                byId.getValue(id),
+                onOpen = { onOpen(id) },
+                onUp = { reorder(Reorder.move(chosen, id, chosen.getOrNull(index - 2))) }.takeIf { index > 0 },
+                onDown = { reorder(Reorder.move(chosen, id, chosen[index + 1])) }.takeIf { index < chosen.lastIndex },
             ) {
-                items(list, key = { it.id }) { StoreCard(it, { onOpenStore(it.id) }, Modifier.animateItem()) }
+                DragHandle(handle.testTag("poignee-$id"))
             }
         }
     }
@@ -175,54 +215,63 @@ private fun Welcome(onNewStore: () -> Unit) {
 }
 
 @Composable
-private fun StoreCard(store: StoreSummary, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+private fun StoreCard(
+    store: StoreSummary,
+    onOpen: () -> Unit,
+    onUp: (() -> Unit)?,
+    onDown: (() -> Unit)?,
+    handle: @Composable () -> Unit,
+) {
     val colors = CabasTheme.colors
-    Row(
-        modifier
-            .fillMaxWidth()
-            .card()
-            .clip(CardShape)
-            .clickable(role = Role.Button, onClick = onOpen)
-            .heightIn(min = 76.dp)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                store.name,
-                fontSize = 18.sp,
-                lineHeight = 24.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                when {
-                    store.toBuy > 0 -> pluralStringResource(R.plurals.to_buy, store.toBuy, store.toBuy)
-                    store.total > 0 -> stringResource(R.string.all_taken)
-                    else -> stringResource(R.string.list_empty_short)
-                },
-                fontSize = 14.sp,
-                lineHeight = 19.sp,
-                color = colors.secondary,
-            )
-        }
-        if (store.toBuy > 0) {
-            // Le nombre est déjà dit par le texte.
-            Box(
-                Modifier
-                    .clearAndSetSemantics {}
-                    .background(colors.accent, CircleShape)
-                    .heightIn(min = 32.dp)
-                    .widthIn(min = 36.dp)
-                    .padding(horizontal = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("${store.toBuy}", color = colors.onAccent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    Row(Modifier.fillMaxWidth().card(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .weight(1f)
+                .clip(CardShape)
+                .clickable(role = Role.Button, onClick = onOpen)
+                .moveActions(onUp, onDown)
+                .heightIn(min = 76.dp)
+                .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    store.name,
+                    fontSize = 18.sp,
+                    lineHeight = 24.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    when {
+                        store.toBuy > 0 -> pluralStringResource(R.plurals.to_buy, store.toBuy, store.toBuy)
+                        store.total > 0 -> stringResource(R.string.all_taken)
+                        else -> stringResource(R.string.list_empty_short)
+                    },
+                    fontSize = 14.sp,
+                    lineHeight = 19.sp,
+                    color = colors.secondary,
+                )
             }
-        } else if (store.total > 0) {
-            Image(painterResource(R.drawable.ic_done), null, Modifier.size(28.dp))
+            if (store.toBuy > 0) {
+                // Le nombre est déjà dit par le texte.
+                Box(
+                    Modifier
+                        .clearAndSetSemantics {}
+                        .background(colors.accent, CircleShape)
+                        .heightIn(min = 32.dp)
+                        .widthIn(min = 36.dp)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("${store.toBuy}", color = colors.onAccent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+            } else if (store.total > 0) {
+                Image(painterResource(R.drawable.ic_done), null, Modifier.size(28.dp))
+            }
         }
+        handle()
     }
 }

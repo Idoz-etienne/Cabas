@@ -31,10 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,12 +43,15 @@ import fr.cabas.courses.data.CategoryRepository
 import fr.cabas.courses.data.ProductRepository
 import fr.cabas.courses.ui.common.CardShape
 import fr.cabas.courses.ui.common.CategoryIcon
+import fr.cabas.courses.ui.common.DragHandle
 import fr.cabas.courses.ui.common.Header
 import fr.cabas.courses.ui.common.LocalMessenger
+import fr.cabas.courses.ui.common.ReorderColumn
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.ScreenMargin
 import fr.cabas.courses.ui.common.card
 import fr.cabas.courses.ui.common.isBigText
+import fr.cabas.courses.ui.common.moveActions
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -110,9 +110,7 @@ fun CategoriesScreen(
                     onUp = { reorder(Reorder.move(chosen, id, chosen.getOrNull(index - 2))) }.takeIf { index > 0 },
                     onDown = { reorder(Reorder.move(chosen, id, chosen[index + 1])) }.takeIf { index < chosen.lastIndex },
                 ) {
-                    Box(handle.testTag("poignee-$id").size(48.dp, 56.dp), contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.ic_drag), null, Modifier.size(16.dp, 20.dp), tint = CabasTheme.colors.secondary)
-                    }
+                    DragHandle(handle.testTag("poignee-$id"))
                 }
             }
             unclassified?.size?.let { count ->
@@ -167,13 +165,6 @@ private fun CategoryRow(
     handle: @Composable () -> Unit,
 ) {
     val colors = CabasTheme.colors
-    val up = stringResource(R.string.move_up)
-    val down = stringResource(R.string.move_down)
-    // Sans voir l'écran, on ne peut pas viser la poignée : les mêmes gestes sont proposés par la lecture d'écran.
-    val actions = listOfNotNull(
-        onUp?.let { CustomAccessibilityAction(up) { it(); true } },
-        onDown?.let { CustomAccessibilityAction(down) { it(); true } },
-    )
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
@@ -181,7 +172,7 @@ private fun CategoryRow(
                     .weight(1f)
                     .clip(CardShape)
                     .clickable(role = Role.Button, onClick = onOpen)
-                    .semantics { customActions = actions }
+                    .moveActions(onUp, onDown)
                     .heightIn(min = 58.dp)
                     .padding(start = 16.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,

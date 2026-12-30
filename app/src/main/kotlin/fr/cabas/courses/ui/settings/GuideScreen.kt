@@ -67,6 +67,9 @@ fun GuideScreen(onBack: () -> Unit) {
         Header(stringResource(R.string.guide), onBack)
         FormColumn {
             Column(verticalArrangement = Arrangement.spacedBy(40.dp)) {
+                Group(R.string.guide_group_home) {
+                    Step(R.string.guide_stores, R.string.guide_stores_body) { StorePicture(it) }
+                }
                 Group(R.string.guide_group_list) {
                     Step(R.string.guide_add, R.string.guide_add_body) { AddPicture(it) }
                     Step(R.string.guide_check, R.string.guide_check_body) { CheckPicture(it) }
@@ -214,9 +217,20 @@ private fun ClearPicture(time: Float) {
     }
 }
 
-/** La catégorie se soulève, suit le doigt vers le haut puis vers le bas, et se repose. */
 @Composable
-private fun CategoryPicture(time: Float) {
+private fun StorePicture(time: Float) = DragPicture(time) {
+    Text(stringResource(R.string.guide_sample_store), Modifier.weight(1f).padding(start = 16.dp), fontWeight = FontWeight.Medium)
+}
+
+@Composable
+private fun CategoryPicture(time: Float) = DragPicture(time) {
+    CategoryIcon("pomme", "vert", Modifier.padding(horizontal = 12.dp))
+    Text(stringResource(R.string.guide_sample_category), Modifier.weight(1f))
+}
+
+/** La ligne se soulève, suit le doigt vers le haut puis vers le bas, et se repose. */
+@Composable
+private fun DragPicture(time: Float, content: @Composable RowScope.() -> Unit) {
     val colors = CabasTheme.colors
     val lifted = progress(time, 300, 600) * (1 - progress(time, 1200, LENGTH_MS))
     Picture(
@@ -226,8 +240,7 @@ private fun CategoryPicture(time: Float) {
             scaleY = 1f + 0.02f * lifted
         },
     ) {
-        CategoryIcon("pomme", "vert", Modifier.padding(horizontal = 12.dp))
-        Text(stringResource(R.string.guide_sample_category), Modifier.weight(1f))
+        content()
         Box(Modifier.size(48.dp, 52.dp), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_drag), null, Modifier.size(16.dp, 20.dp), tint = colors.secondary)
             Finger(time, leaves = 1200)

@@ -24,6 +24,7 @@ import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import com.github.takahirom.roborazzi.captureRoboImage
 import fr.cabas.courses.data.ThemeChoice
 import java.io.File
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -49,6 +50,14 @@ class ScreenshotsTest : SystemTest() {
         seed()
         see("Leclerc")
         shot("accueil-$suffix")
+        val last = runBlocking { app.stores.stores.first().last().id }
+        ui.onNodeWithTag("poignee-$last").performTouchInput {
+            down(center)
+            advanceEventTime(300)
+            repeat(10) { moveBy(Offset(0f, -30.dp.toPx())) }
+        }
+        shot("accueil-deplacement-$suffix")
+        ui.onNodeWithTag("poignee-$last").performTouchInput { cancel() }
         tap("Leclerc")
         see("Tomates")
         shot("liste-$suffix")

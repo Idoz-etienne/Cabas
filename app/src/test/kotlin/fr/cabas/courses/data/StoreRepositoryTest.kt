@@ -52,6 +52,25 @@ class StoreRepositoryTest {
         assertEquals(listOf("Leclerc", "Biocoop", "Pharmacie"), repository.stores.first().map { it.name })
     }
 
+    @Test
+    fun `US-18 l'ordre choisi est conserve, un nouveau magasin va a la fin`() = runBlocking<Unit> {
+        val (leclerc, biocoop, marche) = listOf("Leclerc", "Biocoop", "Marché").map { repository.create(it).first!! }
+        repository.setOrder(listOf(marche, leclerc, biocoop))
+        db.close()
+        db = CabasDatabase.open(context, "test.db")
+        assertEquals(listOf("Marché", "Leclerc", "Biocoop"), repository.stores.first().map { it.name })
+        repository.create("Pharmacie")
+        assertEquals(listOf("Marché", "Leclerc", "Biocoop", "Pharmacie"), repository.stores.first().map { it.name })
+    }
+
+    @Test
+    fun `US-18 un magasin supprime est ignore, un magasin oublie reste a la fin`() = runBlocking<Unit> {
+        val (leclerc, biocoop, marche) = listOf("Leclerc", "Biocoop", "Marché").map { repository.create(it).first!! }
+        repository.delete(leclerc)
+        repository.setOrder(listOf(marche, leclerc))
+        assertEquals(listOf(marche, biocoop), repository.stores.first().map { it.id })
+    }
+
     private fun item(store: Long, key: String, checkedAt: Long?) {
         db.openHelper.writableDatabase.execSQL(
             "INSERT INTO item (storeId, productKey, name, quantity, position, checkedAt) VALUES (?, ?, ?, '', 1, ?)",
