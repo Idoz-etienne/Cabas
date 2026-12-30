@@ -37,7 +37,7 @@ class CategoriesSystemTest : SystemTest() {
 
     private fun waitForRows(expected: List<String>) {
         runCatching { ui.waitUntil(WAIT) { shownRows() == expected } }
-        assertEquals(expected, shownRows())
+        assertEquals(onScreen(), expected, shownRows())
     }
 
     private fun openCategory(name: String) {
