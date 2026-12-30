@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -78,12 +79,15 @@ import fr.cabas.courses.ui.common.BigButton
 import fr.cabas.courses.ui.common.CardShape
 import fr.cabas.courses.ui.common.CategoryIcon
 import fr.cabas.courses.ui.common.ConfirmDialog
+import fr.cabas.courses.ui.common.DragHandle
 import fr.cabas.courses.ui.common.FieldShape
 import fr.cabas.courses.ui.common.Header
 import fr.cabas.courses.ui.common.LocalMessenger
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.ScreenMargin
 import fr.cabas.courses.ui.common.cardPaint
+import fr.cabas.courses.ui.common.isBigText
+import fr.cabas.courses.ui.common.moveActions
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -94,7 +98,10 @@ import kotlinx.coroutines.launch
 /** Rien ne bouge sous le doigt tant que les appuis s'enchaînent. */
 private const val SETTLE_MS = 900L
 
-/** US-04, US-05, US-07, US-10, US-12 et US-13. [saving] vit plus longtemps que l'écran : aucun appui n'est perdu si on le quitte aussitôt. */
+/** Déplacement qui attend une réponse, parce qu'il change la catégorie du produit. */
+private data class Move(val item: ListItem, val drop: ItemDrop)
+
+/** US-04, US-05, US-07, US-10, US-12, US-13, US-19 et US-20. [saving] vit plus longtemps que l'écran : aucun appui n'est perdu si on le quitte aussitôt. */
 @Composable
 fun ListScreen(
     stores: StoreRepository,
@@ -117,6 +124,7 @@ fun ListScreen(
     var settling by remember { mutableStateOf(emptySet<Long>()) }
     val settleJob = remember { arrayOfNulls<Job>(1) }
     var reveal by remember { mutableStateOf<Reveal?>(null) }
+    var moving by remember { mutableStateOf<Move?>(null) }
     var clearing by rememberSaveable { mutableStateOf(false) }
     var hint by rememberSaveable { mutableStateOf(!help.longPressKnown) }
     // L'aide s'efface sous les yeux, au retour de la page du produit.
@@ -168,6 +176,8 @@ fun ListScreen(
         unfolded = if (category in unfolded) unfolded - category else unfolded + category
     }
 
+    fun move(item: ListItem, drop: ItemDrop) = saving.launch { repository.move(item.id, drop.category, drop.after) }
+
     val groups = shown
     val items = groups?.flatMap { it.items }
     val checked = items.orEmpty().count { it.checked }
@@ -212,10 +222,40 @@ fun ListScreen(
                     onOpenItem(it.id)
                 },
                 onFold = ::fold,
+                onHandleTouched = { messenger.show(R.string.drag_hint) },
+                onDrop = { item, drop ->
+                    val from = groups.firstOrNull { group -> group.items.any { it.id == item.id } }?.category?.id
+                    if (from == drop.category) {
+                        move(item, drop)
+                    } else {
+                        moving = Move(item, drop)
+                        null
+                    }
+                },
                 onClear = { if (checked == 0) messenger.show(R.string.clear_none_why) else clearing = true },
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+
+    moving?.let { (item, drop) ->
+        val target = categories.firstOrNull { it.id == drop.category }
+        ConfirmDialog(
+            title = if (target != null) {
+                stringResource(R.string.move_title, item.name, target.name)
+            } else {
+                stringResource(R.string.move_out_title, item.name)
+            },
+            body = stringResource(R.string.move_body),
+            confirm = if (target != null) stringResource(R.string.move_confirm, target.name) else stringResource(R.string.move_out_confirm),
+            cancel = stringResource(R.string.move_cancel),
+            onConfirm = {
+                moving = null
+                move(item, drop)
+            },
+            onCancel = { moving = null },
+            danger = false,
+        )
     }
 
     if (clearing && checked > 0) {
@@ -253,7 +293,7 @@ private class Reveal(val id: Long)
 private fun List<ListGroup>.layout() = map { group -> Triple(group.category?.id, group.done, group.items.map { it.id }) }
 
 /** Une ligne à l'écran : titre de catégorie ou produit. */
-private sealed interface ListRow {
+internal sealed interface ListRow {
     val key: Any
 
     /** Avec un titre : sauf tout en haut, il s'écarte de la catégorie précédente. */
@@ -291,6 +331,8 @@ private fun Items(
     onToggle: (ListItem) -> Unit,
     onOpen: (ListItem) -> Unit,
     onFold: (Long) -> Unit,
+    onHandleTouched: () -> Unit,
+    onDrop: (ListItem, ItemDrop) -> Job?,
     onClear: () -> Unit,
     modifier: Modifier,
 ) {
@@ -308,46 +350,71 @@ private fun Items(
         val whole = visible != null && visible.offset >= 0 && visible.offset + visible.size <= info.viewportEndOffset - info.afterContentPadding
         if (!whole) listState.animateScrollToItem(lazyIndex, -margin)
     }
-    LazyColumn(
-        modifier.fillMaxSize().cardsBehindProducts(listState, rows, colors.card, colors.dark),
-        state = listState,
-        contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 2.dp, bottom = 20.dp),
+    val drag = remember { ItemDragState(listState) }
+    ItemDragBox(
+        drag,
+        listState,
+        rows,
+        onHandleTouched,
+        onDrop,
+        modifier,
+        lifted = { item, place -> ItemRow(item, null, {}, {}, null, null, place) },
     ) {
-        if (hint) item(key = "aide") { LongPressHint(Modifier.animateItem()) }
-        if (allTaken) item(key = "fini") { AllTaken(Modifier.animateItem()) }
-        items(rows, key = { it.key }, contentType = { it::class }) { row ->
-            when (row) {
-                is ListRow.Title -> CategoryTitle(row, { onFold(row.category.id) }, Modifier.animateItem())
-                is ListRow.Product -> ItemRow(
-                    row.item,
-                    bounce = reveal?.takeIf { it.id == row.item.id },
-                    onToggle = { onToggle(row.item) },
-                    onOpen = { onOpen(row.item) },
-                    modifier = Modifier.animateItem(),
+        LazyColumn(
+            Modifier.fillMaxSize().cardsBehindProducts(listState, rows, colors.card, colors.dark),
+            state = listState,
+            contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 2.dp, bottom = 20.dp),
+        ) {
+            if (hint) item(key = "aide") { LongPressHint(Modifier.animateItem()) }
+            if (allTaken) item(key = "fini") { AllTaken(Modifier.animateItem()) }
+            items(rows, key = { it.key }, contentType = { it::class }) { row ->
+                when (row) {
+                    is ListRow.Title -> CategoryTitle(row, drag.entering(row.category.id), { onFold(row.category.id) }, Modifier.animateItem())
+                    is ListRow.Product -> {
+                        val id = row.item.id
+                        val mates = if (row.item.checked) emptyList() else drag.neighbours(id)
+                        val index = mates.indexOf(id)
+                        val category = row.card.takeIf { it != 0L }
+                        val lifted = drag.item?.id == id
+
+                        fun place(after: Long?) {
+                            onDrop(row.item, ItemDrop(category, after))
+                        }
+                        ItemRow(
+                            row.item,
+                            bounce = reveal?.takeIf { it.id == id },
+                            onToggle = { onToggle(row.item) },
+                            onOpen = { onOpen(row.item) },
+                            onUp = { place(mates.getOrNull(index - 2)) }.takeIf { index > 0 },
+                            onDown = { place(mates[index + 1]) }.takeIf { index in 0 until mates.lastIndex },
+                            // Posée par le doigt, elle est déjà à sa place : elle n'y glisse pas une seconde fois.
+                            modifier = if (lifted) Modifier.alpha(0f) else Modifier.animateItem(),
+                        )
+                    }
+                }
+            }
+            item(key = "supprimer") {
+                BigButton(
+                    if (checked == 0) {
+                        stringResource(R.string.clear_none)
+                    } else {
+                        pluralStringResource(R.plurals.clear_checked, checked, checked)
+                    },
+                    onClear,
+                    Modifier.animateItem().padding(top = 18.dp),
+                    background = Color.Transparent,
+                    color = if (checked == 0) colors.secondary else colors.danger,
+                    dimmed = checked == 0,
+                    border = colors.line,
                 )
             }
-        }
-        item(key = "supprimer") {
-            BigButton(
-                if (checked == 0) {
-                    stringResource(R.string.clear_none)
-                } else {
-                    pluralStringResource(R.plurals.clear_checked, checked, checked)
-                },
-                onClear,
-                Modifier.animateItem().padding(top = 18.dp),
-                background = Color.Transparent,
-                color = if (checked == 0) colors.secondary else colors.danger,
-                dimmed = checked == 0,
-                border = colors.line,
-            )
         }
     }
 }
 
 /** US-10 et US-12 : le titre d'une catégorie terminée se touche pour déplier ses produits. */
 @Composable
-private fun CategoryTitle(row: ListRow.Title, onFold: () -> Unit, modifier: Modifier) {
+private fun CategoryTitle(row: ListRow.Title, target: Boolean, onFold: () -> Unit, modifier: Modifier) {
     val colors = CabasTheme.colors
     val turn by animateFloatAsState(if (row.open) 180f else 0f, tween(300))
     val state = stringResource(if (row.open) R.string.unfolded else R.string.folded)
@@ -356,6 +423,7 @@ private fun CategoryTitle(row: ListRow.Title, onFold: () -> Unit, modifier: Modi
             .padding(top = if (row.first) 0.dp else 14.dp)
             .fillMaxWidth()
             .clip(FieldShape)
+            .background(if (target) colors.accent else Color.Transparent)
             .then(
                 if (row.done) {
                     Modifier
@@ -371,7 +439,11 @@ private fun CategoryTitle(row: ListRow.Title, onFold: () -> Unit, modifier: Modi
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val color = if (row.done) colors.secondary else colors.text
+        val color = when {
+            target -> colors.onAccent
+            row.done -> colors.secondary
+            else -> colors.text
+        }
         CategoryIcon(row.category, Modifier.alpha(if (row.done) 0.6f else 1f))
         Text(row.category.name, Modifier.weight(1f), color = color, fontWeight = FontWeight.Bold)
         if (row.done) {
@@ -459,6 +531,8 @@ private fun ItemRow(
     bounce: Reveal?,
     onToggle: () -> Unit,
     onOpen: () -> Unit,
+    onUp: (() -> Unit)?,
+    onDown: (() -> Unit)?,
     modifier: Modifier,
 ) {
     val colors = CabasTheme.colors
@@ -483,46 +557,61 @@ private fun ItemRow(
             }
             .fillMaxWidth()
             .clip(CardShape)
-            .background(colors.card)
-            // Toute la ligne coche. L'appui long, avec sa vibration, ouvre la page du produit.
-            .combinedClickable(
-                role = Role.Checkbox,
-                onLongClickLabel = stringResource(R.string.edit),
-                onLongClick = onOpen,
-                onClick = onToggle,
-            )
-            .semantics { toggleableState = ToggleableState(item.checked) }
-            .heightIn(min = 56.dp),
+            .background(colors.card),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CheckBox(item.checked)
         Row(
+            // Toute la ligne coche, sauf la poignée. L'appui long, avec sa vibration, ouvre la page du produit.
             Modifier
                 .weight(1f)
-                .padding(start = 2.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                item.name,
-                Modifier.weight(1f),
-                color = textColor,
-                fontSize = 18.sp,
-                lineHeight = 24.sp,
-                textDecoration = decoration,
-            )
-            if (item.quantity.isNotEmpty()) {
-                Text(
-                    item.quantity,
-                    Modifier.widthIn(max = 112.dp),
-                    color = colors.secondary,
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp,
-                    textAlign = TextAlign.End,
-                    textDecoration = decoration,
+                .combinedClickable(
+                    role = Role.Checkbox,
+                    onLongClickLabel = stringResource(R.string.edit),
+                    onLongClick = onOpen,
+                    onClick = onToggle,
                 )
+                .moveActions(onUp, onDown)
+                .semantics { toggleableState = ToggleableState(item.checked) }
+                .heightIn(min = 56.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CheckBox(item.checked)
+            Row(
+                Modifier
+                    .weight(1f)
+                    .padding(start = 2.dp, end = if (item.checked) 16.dp else 4.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val name = @Composable { place: Modifier ->
+                    Text(item.name, place, color = textColor, fontSize = 18.sp, lineHeight = 24.sp, textDecoration = decoration)
+                }
+                val quantity = @Composable { place: Modifier, align: TextAlign ->
+                    if (item.quantity.isNotEmpty()) {
+                        Text(
+                            item.quantity,
+                            place,
+                            color = colors.secondary,
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp,
+                            textAlign = align,
+                            textDecoration = decoration,
+                        )
+                    }
+                }
+                // En gros texte, la quantité à côté couperait les noms en plein mot.
+                if (isBigText()) {
+                    Column(Modifier.weight(1f)) {
+                        name(Modifier)
+                        quantity(Modifier, TextAlign.Start)
+                    }
+                } else {
+                    name(Modifier.weight(1f))
+                    quantity(Modifier.widthIn(max = 112.dp), TextAlign.End)
+                }
             }
         }
+        if (!item.checked) DragHandle(Modifier.testTag("deplacer-${item.name}"))
     }
 }
 

@@ -74,6 +74,7 @@ fun GuideScreen(onBack: () -> Unit) {
                     Step(R.string.guide_add, R.string.guide_add_body) { AddPicture(it) }
                     Step(R.string.guide_check, R.string.guide_check_body) { CheckPicture(it) }
                     Step(R.string.guide_edit, R.string.guide_edit_body) { EditPicture(it) }
+                    Step(R.string.guide_move, R.string.guide_move_body) { ItemPicture(it) }
                     Step(R.string.guide_clear, R.string.guide_clear_body) { ClearPicture(it) }
                 }
                 Group(R.string.guide_group_categories) {
@@ -220,6 +221,12 @@ private fun ClearPicture(time: Float) {
 @Composable
 private fun StorePicture(time: Float) = DragPicture(time) {
     Text(stringResource(R.string.guide_sample_store), Modifier.weight(1f).padding(start = 16.dp), fontWeight = FontWeight.Medium)
+}
+
+@Composable
+private fun ItemPicture(time: Float) = DragPicture(time) {
+    SampleBox(null)
+    Text(stringResource(R.string.guide_sample_name), Modifier.weight(1f))
 }
 
 @Composable

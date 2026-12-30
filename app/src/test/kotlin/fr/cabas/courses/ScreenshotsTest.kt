@@ -61,6 +61,30 @@ class ScreenshotsTest : SystemTest() {
         tap("Leclerc")
         see("Tomates")
         shot("liste-$suffix")
+        val tomatoes = ui.onNodeWithTag("deplacer-Tomates")
+        tomatoes.performTouchInput {
+            down(center)
+            advanceEventTime(300)
+            repeat(10) { moveBy(Offset(0f, 7.dp.toPx())) }
+        }
+        shot("liste-deplacement-$suffix")
+        if (suffix == "gros-texte") {
+            // La liste a défilé, la ligne d'origine n'est plus à l'écran.
+            ui.onRoot().performTouchInput { cancel() }
+            ui.onNode(hasScrollToKeyAction()).performScrollToIndex(0)
+        } else {
+            tomatoes.performTouchInput { repeat(10) { moveBy(Offset(0f, -18.dp.toPx())) } }
+            shot("liste-autre-categorie-$suffix")
+            tomatoes.performTouchInput {
+                repeat(10) { moveBy(Offset(0f, -12.dp.toPx())) }
+                up()
+            }
+            see(string(R.string.move_cancel))
+            ui.waitForIdle()
+            ui.onNode(isDialog()).captureRoboImage("build/ecrans/liste-ranger-$suffix.png")
+            tap(string(R.string.move_cancel))
+            gone(string(R.string.move_cancel))
+        }
         box("Citrons").performClick()
         ui.waitUntil(WAIT) { shownItems().indexOf("Citrons") > shownItems().indexOf("Bananes") }
         shot("liste-coches-$suffix")

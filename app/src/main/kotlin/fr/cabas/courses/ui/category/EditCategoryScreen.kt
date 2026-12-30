@@ -277,6 +277,7 @@ private fun ColumnScope.EditCategory(
                 place(move.product.name)
             },
             onCancel = { moving = null },
+            danger = false,
         )
     }
     if (deleting) {

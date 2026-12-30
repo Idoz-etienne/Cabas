@@ -200,7 +200,7 @@ fun <K : Any> ReorderColumn(
 }
 
 /** Vrai si le doigt reste posé sans bouger. Sinon le geste est laissé à la page, qui défile. */
-private suspend fun AwaitPointerEventScope.held(pointer: PointerId, onTap: () -> Unit): Boolean {
+suspend fun AwaitPointerEventScope.held(pointer: PointerId, onTap: () -> Unit): Boolean {
     var moved = 0f
     val given = withTimeoutOrNull(HOLD_MS) {
         while (true) {
@@ -219,12 +219,12 @@ private suspend fun AwaitPointerEventScope.held(pointer: PointerId, onTap: () ->
 
 /** La bordure la détache des autres en thème sombre, où l'ombre ne se voit pas. */
 @Composable
-private fun Modifier.lifted(shape: Shape) = shadow(8.dp, shape)
+fun Modifier.lifted(shape: Shape) = shadow(8.dp, shape)
     .background(CabasTheme.colors.card, shape)
     .border(1.dp, CabasTheme.colors.line, shape)
 
 @Composable
-private fun DropLine(modifier: Modifier) =
+fun DropLine(modifier: Modifier) =
     Box(modifier.fillMaxWidth().height(4.dp).background(CabasTheme.colors.accentLine, RoundedCornerShape(2.dp)))
 
 /** Fait défiler la page tant que le doigt reste près du haut ou du bas. */
@@ -254,9 +254,11 @@ private fun <K : Any> FollowFinger(state: DragState<K>, scroll: ScrollState) {
     }
 }
 
+val HandleWidth = 48.dp
+
 /** Six points, avec le geste reçu de [ReorderColumn]. */
 @Composable
-fun DragHandle(gesture: Modifier) = Box(gesture.size(48.dp, 56.dp), contentAlignment = Alignment.Center) {
+fun DragHandle(gesture: Modifier = Modifier) = Box(gesture.size(HandleWidth, 56.dp), contentAlignment = Alignment.Center) {
     Icon(painterResource(R.drawable.ic_drag), null, Modifier.size(16.dp, 20.dp), tint = CabasTheme.colors.secondary)
 }
 

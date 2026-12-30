@@ -110,6 +110,12 @@
     <string name="move_up">Monter</string>
     <string name="move_down">Descendre</string>
     <string name="drag_hint">Gardez le doigt sur les points, puis déplacez</string>
+    <string name="move_title">Ranger «\u00A0%1$s\u00A0» dans %2$s\u00A0?</string>
+    <string name="move_out_title">Sortir «\u00A0%1$s\u00A0» de sa catégorie\u00A0?</string>
+    <string name="move_body">Ce choix sera retenu pour tous vos magasins.</string>
+    <string name="move_confirm">Ranger dans %1$s</string>
+    <string name="move_out_confirm">Sortir de la catégorie</string>
+    <string name="move_cancel">Laisser à sa place</string>
     <string name="look">Icône et couleur</string>
     <string name="look_change">Changer</string>
     <string name="look_changed">Icône modifiée</string>
@@ -253,6 +259,8 @@
     <string name="guide_check_body">Touchez un produit quand vous l’avez pris. Touchez-le encore pour le décocher.</string>
     <string name="guide_edit">Modifier ou supprimer</string>
     <string name="guide_edit_body">Gardez le doigt appuyé sur un produit. Sa page s’ouvre.</string>
+    <string name="guide_move">Déplacer un produit</string>
+    <string name="guide_move_body">Gardez le doigt sur les points, puis déplacez. Dans une autre catégorie, l’app demande votre accord.</string>
     <string name="guide_clear">Après les courses</string>
     <string name="guide_clear_body">Touchez ce bouton en bas de la liste. Les autres magasins ne changent pas.</string>
     <string name="guide_categories">Ranger les catégories</string>

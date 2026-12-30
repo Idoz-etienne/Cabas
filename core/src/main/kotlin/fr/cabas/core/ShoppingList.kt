@@ -76,6 +76,20 @@ object ShoppingList {
 
     fun nextPosition(items: List<ListItem>): Long = (items.maxOfOrNull { it.position } ?: 0L) + 1
 
+    /**
+     * US-19 et US-20 : l'ordre de toute la liste une fois [moved] posé après [after], ou en tête de [category].
+     * Les cochés gardent leur place parmi les autres, pour la retrouver une fois décochés.
+     */
+    fun move(items: List<ListItem>, moved: Long, category: Long?, after: Long?): List<Long> {
+        val sorted = items.sortedWith(compareBy({ it.position }, { it.id }))
+        val order = sorted.map { it.id }
+        if (moved !in order) return order
+        val place = after?.takeIf { it in order }
+        if (place != null) return Reorder.move(order, moved, place)
+        val first = sorted.firstOrNull { it.categoryId == category && it.id != moved } ?: return order
+        return Reorder.move(order, moved, (order - moved).getOrNull((order - moved).indexOf(first.id) - 1))
+    }
+
     /** US-04 */
     fun decideAdd(items: List<ListItem>, rawName: String, rawQuantity: String): AddDecision {
         val name = Names.clean(rawName)

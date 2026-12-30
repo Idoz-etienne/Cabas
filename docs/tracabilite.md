@@ -22,6 +22,8 @@ Les tests système (`SystemTest`) pilotent la vraie app. Ils passent sur la JVM 
 | US-16 Exporter | `BackupTest` | `BackupSystemTest.us16_*` |
 | US-17 Importer | `BackupTest` | `BackupSystemTest.us17_*` |
 | US-18 Ordre des magasins | `ReorderTest`, `StoreRepositoryTest`, `BackupTest` | `StoresSystemTest.us18_*` |
+| US-19 Déplacer un produit | `ReorderTest`, `ShoppingListTest`, `ItemRepositoryTest` | `MoveItemsSystemTest.us19_*` |
+| US-20 Changer de catégorie en déplaçant | `ShoppingListTest`, `ItemRepositoryTest` | `MoveItemsSystemTest.us20_*` |
 | US-23 Ordre des catégories | `ReorderTest`, `CategoryRepositoryTest` | `CategoriesSystemTest.us23_*` |
 | US-24 Produits sans catégorie | `CategoryProductsTest`, `ProductRepositoryTest` | `CategoryProductsSystemTest.us24_*` |
 
