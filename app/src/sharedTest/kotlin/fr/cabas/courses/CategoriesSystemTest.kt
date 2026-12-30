@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTouchInput
 import fr.cabas.core.Catalogue
 import org.junit.Assert.assertEquals
+import kotlinx.coroutines.flow.first
 import org.junit.Test
 
 class CategoriesSystemTest : SystemTest() {
@@ -59,6 +60,19 @@ class CategoriesSystemTest : SystemTest() {
         tap(string(R.string.new_category_link))
         type(R.string.field_name, name)
         scrollAndTap(R.string.save)
+        // PROVISOIRE
+        val end = System.currentTimeMillis() + 4000
+        while (shownRows().isEmpty() && System.currentTimeMillis() < end) { ui.waitForIdle(); Thread.sleep(50) }
+        if (shownRows().isEmpty()) {
+            fun state() = "base=" + kotlinx.coroutines.runBlocking { app.categories.categories.first().any { it.name == name } } +
+                " bouton=" + ui.onAllNodes(hasText(string(R.string.save))).fetchSemanticsNodes().map { it.boundsInRoot } +
+                " cycle=" + ui.activity.lifecycle.currentState + " focus=" + ui.activity.hasWindowFocus() + " " + onScreen()
+            val before = state()
+            scrollAndTap(R.string.save)
+            Thread.sleep(1500)
+            ui.waitForIdle()
+            org.junit.Assert.fail("DIAG avant: $before || après un second toucher: ${state()}")
+        }
         waitForRows(provided + name)
     }
 
