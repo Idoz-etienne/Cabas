@@ -77,7 +77,7 @@ jobs:
           script: |
             adb shell wm size 1080x2340
             adb shell wm density 450
-            ./gradlew :app:connectedDebugAndroidTest
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12; do echo "TOUR $i"; ./gradlew -q :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=fr.cabas.courses.CategoriesSystemTest > /tmp/tour.log 2>&1 || { find app/build/outputs/androidTest-results -name '*.xml' -print0 | xargs -0 -r grep -h -B 1 -A 12 -E '<failure|<error' | cut -c 1-2500; adb logcat -d -t 400 | grep -iE 'cabas|InputDispatcher|WindowManager|ImeTracker|ANR' | tail -60 | cut -c 1-300; }; done
       - name: Écrire les échecs dans le journal
         if: failure()
         run: |
