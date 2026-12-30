@@ -14,12 +14,13 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fr.cabas.core.Catalogue
 import fr.cabas.core.Names
+import fr.cabas.courses.data.CheckWays
 import fr.cabas.courses.data.ThemeChoice
 import fr.cabas.courses.data.resetToFirstLaunch
 import kotlin.concurrent.thread
@@ -43,7 +44,10 @@ abstract class SystemTest {
         object : ExternalResource() {
             override fun before() {
                 thread { app.database.resetToFirstLaunch() }.join()
-                InstrumentationRegistry.getInstrumentation().runOnMainSync { app.theme.set(ThemeChoice.Phone) }
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    app.theme.set(ThemeChoice.Phone)
+                    app.check.set(CheckWays())
+                }
                 // La ligne d'aide a son propre test. Ailleurs, elle pousserait des produits sous le clavier.
                 app.help.longPressKnown = true
             }

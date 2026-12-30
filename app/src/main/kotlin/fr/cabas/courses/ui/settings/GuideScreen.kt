@@ -46,9 +46,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.cabas.courses.R
+import fr.cabas.courses.data.CheckPreference
 import fr.cabas.courses.ui.common.CardShape
 import fr.cabas.courses.ui.common.CategoryIcon
 import fr.cabas.courses.ui.common.FieldShape
@@ -57,12 +60,14 @@ import fr.cabas.courses.ui.common.Header
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.card
 import fr.cabas.courses.ui.theme.CabasTheme
+import kotlin.math.roundToInt
 
 private const val LENGTH_MS = 1500
 
 /** Les gestes, groupés par page. Chacun se joue une fois à l'ouverture, puis quand on touche sa carte. */
 @Composable
-fun GuideScreen(onBack: () -> Unit) {
+fun GuideScreen(check: CheckPreference, onBack: () -> Unit) {
+    val ways by check.ways.collectAsStateWithLifecycle()
     Screen {
         Header(stringResource(R.string.guide), onBack)
         FormColumn {
@@ -72,9 +77,11 @@ fun GuideScreen(onBack: () -> Unit) {
                 }
                 Group(R.string.guide_group_list) {
                     Step(R.string.guide_add, R.string.guide_add_body) { AddPicture(it) }
-                    Step(R.string.guide_check, R.string.guide_check_body) { CheckPicture(it) }
-                    Step(R.string.guide_edit, R.string.guide_edit_body) { EditPicture(it) }
-                    Step(R.string.guide_move, R.string.guide_move_body) { ItemPicture(it) }
+                    // Seulement les façons de cocher choisies dans les réglages.
+                    if (ways.touch) Step(R.string.guide_check, R.string.guide_check_body) { CheckPicture(it) }
+                    if (ways.slide) Step(R.string.guide_slide, R.string.guide_slide_body) { SlidePicture(it, ways.touch) }
+                    Step(R.string.guide_edit, R.string.guide_edit_body) { EditPicture(it, ways.touch) }
+                    Step(R.string.guide_move, R.string.guide_move_body) { ItemPicture(it, ways.touch) }
                     Step(R.string.guide_clear, R.string.guide_clear_body) { ClearPicture(it) }
                 }
                 Group(R.string.guide_group_categories) {
@@ -176,14 +183,40 @@ private fun CheckPicture(time: Float) {
     }
 }
 
+/** Le produit glisse vers la droite et découvre « Pris ». */
 @Composable
-private fun EditPicture(time: Float) {
+private fun SlidePicture(time: Float, boxed: Boolean) {
+    val colors = CabasTheme.colors
+    Box(Modifier.clip(FieldShape).background(colors.done), contentAlignment = Alignment.CenterStart) {
+        Row(
+            Modifier.padding(start = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_taken), null, tint = colors.onAccent)
+            Text(stringResource(R.string.slide_taken), color = colors.onAccent, fontWeight = FontWeight.Bold)
+        }
+        Box(
+            Modifier.offset { IntOffset((150.dp.toPx() * progress(time, 600, 1200)).roundToInt(), 0) },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Picture {
+                if (boxed) SampleBox(null)
+                Text(stringResource(R.string.guide_sample_name), Modifier.weight(1f).padding(start = if (boxed) 0.dp else 16.dp))
+            }
+            Finger(time, 90.dp, leaves = 1200)
+        }
+    }
+}
+
+@Composable
+private fun EditPicture(time: Float, boxed: Boolean) {
     val colors = CabasTheme.colors
     val opened = progress(time, LONG_MS, LENGTH_MS)
     Box(contentAlignment = Alignment.CenterStart) {
         Picture {
-            SampleBox(null)
-            Text(stringResource(R.string.guide_sample_name))
+            if (boxed) SampleBox(null)
+            Text(stringResource(R.string.guide_sample_name), Modifier.padding(start = if (boxed) 0.dp else 16.dp))
             Box(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp), contentAlignment = Alignment.CenterEnd) {
                 Text(
                     stringResource(R.string.guide_sample_opened),
@@ -224,9 +257,9 @@ private fun StorePicture(time: Float) = DragPicture(time) {
 }
 
 @Composable
-private fun ItemPicture(time: Float) = DragPicture(time) {
-    SampleBox(null)
-    Text(stringResource(R.string.guide_sample_name), Modifier.weight(1f))
+private fun ItemPicture(time: Float, boxed: Boolean) = DragPicture(time) {
+    if (boxed) SampleBox(null)
+    Text(stringResource(R.string.guide_sample_name), Modifier.weight(1f).padding(start = if (boxed) 0.dp else 16.dp))
 }
 
 @Composable

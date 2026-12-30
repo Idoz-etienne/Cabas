@@ -14,11 +14,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -51,6 +54,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +64,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -72,6 +77,8 @@ import fr.cabas.core.ShoppingList
 import fr.cabas.core.Suggestions
 import fr.cabas.courses.R
 import fr.cabas.courses.data.CategoryRepository
+import fr.cabas.courses.data.CheckPreference
+import fr.cabas.courses.data.CheckWays
 import fr.cabas.courses.data.HelpPreference
 import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.StoreRepository
@@ -89,6 +96,7 @@ import fr.cabas.courses.ui.common.cardPaint
 import fr.cabas.courses.ui.common.isBigText
 import fr.cabas.courses.ui.common.moveActions
 import fr.cabas.courses.ui.theme.CabasTheme
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -101,13 +109,14 @@ private const val SETTLE_MS = 900L
 /** Déplacement qui attend une réponse, parce qu'il change la catégorie du produit. */
 private data class Move(val item: ListItem, val drop: ItemDrop)
 
-/** US-04, US-05, US-07, US-10, US-12, US-13, US-19 et US-20. [saving] vit plus longtemps que l'écran : aucun appui n'est perdu si on le quitte aussitôt. */
+/** US-04, US-05, US-07, US-10, US-12, US-13, US-19 à US-22. [saving] vit plus longtemps que l'écran : aucun appui n'est perdu si on le quitte aussitôt. */
 @Composable
 fun ListScreen(
     stores: StoreRepository,
     repository: ItemRepository,
     categoryRepository: CategoryRepository,
     help: HelpPreference,
+    check: CheckPreference,
     storeId: Long,
     saving: CoroutineScope,
     onBack: () -> Unit,
@@ -115,6 +124,7 @@ fun ListScreen(
     onOpenItem: (Long) -> Unit,
 ) {
     val messenger = LocalMessenger.current
+    val ways by check.ways.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val store by remember(storeId) { stores.store(storeId) }.collectAsStateWithLifecycle(initialValue = null)
     val listState = rememberLazyListState()
@@ -216,7 +226,9 @@ fun ListScreen(
                 checked,
                 reveal,
                 hint,
+                ways,
                 onToggle = ::toggle,
+                onTouchedForNothing = { messenger.show(if (it.checked) R.string.slide_to_uncheck else R.string.slide_to_check) },
                 onOpen = {
                     help.longPressKnown = true
                     onOpenItem(it.id)
@@ -328,7 +340,9 @@ private fun Items(
     checked: Int,
     reveal: Reveal?,
     hint: Boolean,
+    ways: CheckWays,
     onToggle: (ListItem) -> Unit,
+    onTouchedForNothing: (ListItem) -> Unit,
     onOpen: (ListItem) -> Unit,
     onFold: (Long) -> Unit,
     onHandleTouched: () -> Unit,
@@ -358,7 +372,7 @@ private fun Items(
         onHandleTouched,
         onDrop,
         modifier,
-        lifted = { item, place -> ItemRow(item, null, {}, {}, null, null, place) },
+        lifted = { item, place -> ItemRow(item, ways, null, {}, {}, {}, null, null, place) },
     ) {
         LazyColumn(
             Modifier.fillMaxSize().cardsBehindProducts(listState, rows, colors.card, colors.dark),
@@ -382,8 +396,10 @@ private fun Items(
                         }
                         ItemRow(
                             row.item,
+                            ways,
                             bounce = reveal?.takeIf { it.id == id },
                             onToggle = { onToggle(row.item) },
+                            onTouchedForNothing = { onTouchedForNothing(row.item) },
                             onOpen = { onOpen(row.item) },
                             onUp = { place(mates.getOrNull(index - 2)) }.takeIf { index > 0 },
                             onDown = { place(mates[index + 1]) }.takeIf { index in 0 until mates.lastIndex },
@@ -528,8 +544,10 @@ private val pop = keyframes<Float> {
 @Composable
 private fun ItemRow(
     item: ListItem,
+    ways: CheckWays,
     bounce: Reveal?,
     onToggle: () -> Unit,
+    onTouchedForNothing: () -> Unit,
     onOpen: () -> Unit,
     onUp: (() -> Unit)?,
     onDown: (() -> Unit)?,
@@ -549,7 +567,11 @@ private fun ItemRow(
             1f at 380
         })
     }
-    Row(
+    val slide = rememberSlide(item.checked, onToggle)
+    // En glissant seulement, la lecture d'écran garde un moyen de cocher.
+    val checkLabel = stringResource(if (item.checked) R.string.uncheck else R.string.check)
+    val otherWay = if (ways.touch) null else CustomAccessibilityAction(checkLabel) { onToggle(); true }
+    Box(
         modifier
             .graphicsLayer {
                 scaleX = scale.value
@@ -557,66 +579,72 @@ private fun ItemRow(
             }
             .fillMaxWidth()
             .clip(CardShape)
-            .background(colors.card),
-        verticalAlignment = Alignment.CenterVertically,
+            .background(colors.card)
+            .then(if (ways.slide) slide.gesture else Modifier),
     ) {
+        if (slide.moving) SlideBackground(slide, Modifier.matchParentSize())
         Row(
-            // Toute la ligne coche, sauf la poignée. L'appui long, avec sa vibration, ouvre la page du produit.
-            Modifier
-                .weight(1f)
-                .combinedClickable(
-                    role = Role.Checkbox,
-                    onLongClickLabel = stringResource(R.string.edit),
-                    onLongClick = onOpen,
-                    onClick = onToggle,
-                )
-                .moveActions(onUp, onDown)
-                .semantics { toggleableState = ToggleableState(item.checked) }
-                .heightIn(min = 56.dp),
+            Modifier.offset { IntOffset(slide.distance.roundToInt(), 0) }.clip(CardShape).background(colors.card),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CheckBox(item.checked)
             Row(
+                // Toute la ligne coche, sauf la poignée. L'appui long, avec sa vibration, ouvre la page du produit.
                 Modifier
                     .weight(1f)
-                    .padding(start = 2.dp, end = if (item.checked) 16.dp else 4.dp, top = 8.dp, bottom = 8.dp),
+                    .combinedClickable(
+                        role = Role.Checkbox,
+                        onLongClickLabel = stringResource(R.string.edit),
+                        onLongClick = onOpen,
+                        onClick = if (ways.touch) onToggle else onTouchedForNothing,
+                    )
+                    .moveActions(onUp, onDown, otherWay)
+                    .semantics { toggleableState = ToggleableState(item.checked) }
+                    .heightIn(min = 56.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                val name = @Composable { place: Modifier ->
-                    Text(item.name, place, color = textColor, fontSize = 18.sp, lineHeight = 24.sp, textDecoration = decoration)
-                }
-                val quantity = @Composable { place: Modifier, align: TextAlign ->
-                    if (item.quantity.isNotEmpty()) {
-                        Text(
-                            item.quantity,
-                            place,
-                            color = colors.secondary,
-                            fontSize = 15.sp,
-                            lineHeight = 20.sp,
-                            textAlign = align,
-                            textDecoration = decoration,
-                        )
+                CheckBox(item.checked, boxed = ways.touch)
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .padding(start = 2.dp, end = if (item.checked) 16.dp else 4.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    val name = @Composable { place: Modifier ->
+                        Text(item.name, place, color = textColor, fontSize = 18.sp, lineHeight = 24.sp, textDecoration = decoration)
                     }
-                }
-                // En gros texte, la quantité à côté couperait les noms en plein mot.
-                if (isBigText()) {
-                    Column(Modifier.weight(1f)) {
-                        name(Modifier)
-                        quantity(Modifier, TextAlign.Start)
+                    val quantity = @Composable { place: Modifier, align: TextAlign ->
+                        if (item.quantity.isNotEmpty()) {
+                            Text(
+                                item.quantity,
+                                place,
+                                color = colors.secondary,
+                                fontSize = 15.sp,
+                                lineHeight = 20.sp,
+                                textAlign = align,
+                                textDecoration = decoration,
+                            )
+                        }
                     }
-                } else {
-                    name(Modifier.weight(1f))
-                    quantity(Modifier.widthIn(max = 112.dp), TextAlign.End)
+                    // En gros texte, la quantité à côté couperait les noms en plein mot.
+                    if (isBigText()) {
+                        Column(Modifier.weight(1f)) {
+                            name(Modifier)
+                            quantity(Modifier, TextAlign.Start)
+                        }
+                    } else {
+                        name(Modifier.weight(1f))
+                        quantity(Modifier.widthIn(max = 112.dp), TextAlign.End)
+                    }
                 }
             }
+            if (!item.checked) DragHandle(Modifier.testTag("deplacer-${item.name}"))
         }
-        if (!item.checked) DragHandle(Modifier.testTag("deplacer-${item.name}"))
     }
 }
 
 @Composable
-private fun CheckBox(checked: Boolean) {
+private fun CheckBox(checked: Boolean, boxed: Boolean) {
     val colors = CabasTheme.colors
     val scale = remember { Animatable(1f) }
     val before = remember { booleanArrayOf(checked) }
@@ -626,6 +654,11 @@ private fun CheckBox(checked: Boolean) {
             scale.animateTo(1f, pop)
         }
         before[0] = checked
+    }
+    // En glissant seulement, il n'y a rien à toucher : la case n'apparaît que cochée.
+    if (!boxed && !checked) {
+        Spacer(Modifier.width(16.dp))
+        return
     }
     Box(
         Modifier.size(width = 52.dp, height = 56.dp),

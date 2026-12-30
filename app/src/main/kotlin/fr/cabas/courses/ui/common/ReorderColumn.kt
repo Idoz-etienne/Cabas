@@ -264,10 +264,15 @@ fun DragHandle(gesture: Modifier = Modifier) = Box(gesture.size(HandleWidth, 56.
 
 /** Sans voir l'écran, on ne peut pas viser la poignée : les mêmes gestes sont proposés par la lecture d'écran. */
 @Composable
-fun Modifier.moveActions(onUp: (() -> Unit)?, onDown: (() -> Unit)?): Modifier {
+fun Modifier.moveActions(
+    onUp: (() -> Unit)?,
+    onDown: (() -> Unit)?,
+    other: CustomAccessibilityAction? = null,
+): Modifier {
     val up = stringResource(R.string.move_up)
     val down = stringResource(R.string.move_down)
     val actions = listOfNotNull(
+        other,
         onUp?.let { CustomAccessibilityAction(up) { it(); true } },
         onDown?.let { CustomAccessibilityAction(down) { it(); true } },
     )

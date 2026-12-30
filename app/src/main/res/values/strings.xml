@@ -109,6 +109,12 @@
     </plurals>
     <string name="move_up">Monter</string>
     <string name="move_down">Descendre</string>
+    <string name="slide_taken">Pris</string>
+    <string name="slide_to_buy">À acheter</string>
+    <string name="slide_to_check">Glissez vers la droite pour cocher</string>
+    <string name="slide_to_uncheck">Glissez vers la gauche pour remettre à acheter</string>
+    <string name="check">Cocher</string>
+    <string name="uncheck">Décocher</string>
     <string name="drag_hint">Gardez le doigt sur les points, puis déplacez</string>
     <string name="move_title">Ranger «\u00A0%1$s\u00A0» dans %2$s\u00A0?</string>
     <string name="move_out_title">Sortir «\u00A0%1$s\u00A0» de sa catégorie\u00A0?</string>
@@ -218,6 +224,12 @@
 
     <!-- Réglages -->
     <string name="help">Aide</string>
+    <string name="check_ways">Cocher un produit</string>
+    <string name="check_touch">Toucher le produit</string>
+    <string name="check_touch_body">Un appui coche, un autre décoche</string>
+    <string name="check_slide">Glisser le produit</string>
+    <string name="check_slide_body">Vers la droite pour cocher, vers la gauche pour décocher</string>
+    <string name="check_ways_last">Gardez au moins une des deux façons de cocher</string>
     <string name="theme">Thème</string>
     <string name="theme_phone">Comme le téléphone</string>
     <string name="theme_light">Clair</string>
@@ -257,6 +269,8 @@
     <string name="guide_add_body">Écrivez le produit en bas de la liste, avec une quantité si besoin, puis touchez «\u00A0+\u00A0».</string>
     <string name="guide_check">Cocher</string>
     <string name="guide_check_body">Touchez un produit quand vous l’avez pris. Touchez-le encore pour le décocher.</string>
+    <string name="guide_slide">Cocher en glissant</string>
+    <string name="guide_slide_body">Glissez le produit vers la droite quand vous l’avez pris. Vers la gauche, il redevient à acheter.</string>
     <string name="guide_edit">Modifier ou supprimer</string>
     <string name="guide_edit_body">Gardez le doigt appuyé sur un produit. Sa page s’ouvre.</string>
     <string name="guide_move">Déplacer un produit</string>

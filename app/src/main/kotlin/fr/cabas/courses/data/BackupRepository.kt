@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 class BackupRepository(
     private val db: CabasDatabase,
     private val theme: ThemePreference,
+    private val check: CheckPreference,
     private val resolver: ContentResolver,
     private val appVersion: String,
 ) {
@@ -40,6 +41,7 @@ class BackupRepository(
         val items = dao.items().groupBy { it.storeId }
         Backup(
             theme = theme.choice.value.stored,
+            ways = check.ways.value,
             categories = dao.categories().map { BackupCategory(it.id, it.name, it.icon, it.color, it.provided) },
             products = dao.products().map { BackupProduct(it.name, it.categoryId, it.lastUsedAt, it.forgotten) },
             stores = dao.stores().map { store ->
@@ -56,6 +58,7 @@ class BackupRepository(
             return false
         }
         ThemeChoice.entries.firstOrNull { it.stored == backup.theme }?.let(theme::set)
+        backup.ways?.let(check::set)
         return true
     }
 

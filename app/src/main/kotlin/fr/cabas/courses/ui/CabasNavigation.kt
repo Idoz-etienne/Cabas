@@ -96,6 +96,7 @@ fun CabasNavigation(app: CabasApp) {
                     app.items,
                     app.categories,
                     app.help,
+                    app.check,
                     entry.routeId,
                     app.scope,
                     onBack = { nav.back(entry) },
@@ -179,6 +180,7 @@ fun CabasNavigation(app: CabasApp) {
             composable(Routes.SETTINGS) { entry ->
                 SettingsScreen(
                     app.theme,
+                    app.check,
                     app.stores,
                     app.backups,
                     app.scope,
@@ -187,7 +189,7 @@ fun CabasNavigation(app: CabasApp) {
                 )
             }
             composable(Routes.GUIDE) { entry ->
-                GuideScreen(onBack = { nav.back(entry) })
+                GuideScreen(app.check, onBack = { nav.back(entry) })
             }
         }
     }

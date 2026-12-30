@@ -19,7 +19,8 @@ class BackupTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val db = CabasDatabase.open(context, "backup.db")
     private val theme = ThemePreference(context)
-    private val backups = BackupRepository(db, theme, context.contentResolver, "1.2.3")
+    private val check = CheckPreference(context)
+    private val backups = BackupRepository(db, theme, check, context.contentResolver, "1.2.3")
     private val stores = StoreRepository(db)
     private val items = ItemRepository(db) { 50 }
     private val categories = CategoryRepository(db)
@@ -31,6 +32,14 @@ class BackupTest {
         "produits":[{"nom":"Terreau","categorie":7,"saisi":12},{"nom":"Riz","categorie":2,"saisi":0},{"nom":"Gadget","saisi":3}],
         "magasins":[{"nom":"Leclerc","liste":[{"nom":"Terreau","quantite":"2 sacs"},{"nom":"Riz","quantite":"","coche":99}]},
         {"nom":"Marché","liste":[]}]}
+    """.trimIndent()
+
+    /** Fichier exporté par la 0.9.0. Ne jamais le modifier non plus. */
+    private val format2 = """
+        {"app":"cabas","format":2,"version":"0.9.0","reglages":{"theme":"clair"},
+        "categories":[{"id":7,"nom":"Jardin","icone":"plante","couleur":"vert","origine":false},{"id":2,"nom":"Manger","icone":"bocal","couleur":"peche","origine":true}],
+        "produits":[{"nom":"Terreau","categorie":7,"saisi":12},{"nom":"Riz","categorie":2,"saisi":0},{"nom":"Gadget","saisi":3,"oublie":true}],
+        "magasins":[{"nom":"Marché","liste":[]},{"nom":"Leclerc","liste":[{"nom":"Riz","quantite":"1 kg"},{"nom":"Terreau","quantite":""}]}]}
     """.trimIndent()
 
     @After
@@ -53,6 +62,32 @@ class BackupTest {
         assertEquals(listOf(7L, 2L), list.map { it.categoryId })
         assertEquals(ThemeChoice.Dark, theme.choice.value)
         assertEquals(listOf("Terreau", "Gadget"), items.known.first().filter { it.used }.map { it.name }.sortedDescending())
+    }
+
+    @Test
+    fun `US-17 un export au format 2 reste lisible et ne change pas les facons de cocher`() = runBlocking<Unit> {
+        check.set(CheckWays(touch = true, slide = true))
+        assertTrue(backups.restore(valid(format2)))
+        assertEquals(CheckWays(touch = true, slide = true), check.ways.value)
+        assertEquals(listOf("Marché", "Leclerc"), stores.stores.first().map { it.name })
+        assertEquals(listOf("Jardin" to false, "Manger" to true), categories.categories.first().map { it.name to it.provided })
+        val leclerc = stores.stores.first().last().id
+        assertEquals(listOf("Riz" to "1 kg", "Terreau" to ""), items.items(leclerc).first().map { it.name to it.quantity })
+        assertEquals(ThemeChoice.Light, theme.choice.value)
+        assertEquals(listOf("Riz", "Terreau"), items.known.first().map { it.name }.sorted())
+    }
+
+    @Test
+    fun `US-22 les facons de cocher suivent l'export`() = runBlocking<Unit> {
+        check.set(CheckWays(touch = false, slide = true))
+        val text = BackupFile.write(backups.current(), "0.10.0")
+        check.set(CheckWays())
+        assertTrue(backups.restore(valid(text)))
+        assertEquals(CheckWays(touch = false, slide = true), check.ways.value)
+        assertFalse(check.set(CheckWays(touch = false, slide = false)))
+        assertEquals(CheckWays(touch = false, slide = true), CheckPreference(context).ways.value)
+        // Un fichier retouché à la main ne peut pas empêcher de cocher.
+        assertEquals(null, valid(text.replace("\"glisser\": true", "\"glisser\": false")).ways)
     }
 
     @Test

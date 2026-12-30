@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.10.0 (30 décembre 2026)
+
+- Cocher en glissant : vers la droite quand le produit est pris, vers la gauche pour le remettre à acheter. Il change à partir de 40 % de la largeur (US-21).
+- Réglage « Cocher un produit » : toucher, glisser ou les deux. Toucher seul est le choix de départ (US-22).
+- En glissant seulement, un produit à acheter n'a pas de case, un produit pris garde la case verte.
+- Le mode d'emploi montre les façons de cocher choisies. L'export les contient (format 3) ; les anciens fichiers restent lisibles.
+
 ## 0.9.0 (30 décembre 2026)
 
 - Un produit à acheter se déplace dans sa liste : garder le doigt sur les points, puis déplacer (US-19).
