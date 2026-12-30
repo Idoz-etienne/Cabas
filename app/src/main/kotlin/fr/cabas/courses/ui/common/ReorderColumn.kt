@@ -1,4 +1,4 @@
-package fr.cabas.courses.ui.category
+package fr.cabas.courses.ui.common
 
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -9,12 +9,15 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -28,9 +31,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -38,11 +46,17 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import fr.cabas.core.Reorder
-import fr.cabas.courses.ui.common.FieldShape
+import fr.cabas.courses.R
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -91,9 +105,14 @@ private class DragState<K : Any> {
     }
 }
 
+/** Durée d'appui avant de saisir une poignée qui se trouve sous le doigt quand on fait défiler la page. */
+private const val HOLD_MS = 200L
+
 /**
- * US-23 : colonne dont les lignes se déplacent par leur poignée. Un trait montre où la ligne sera posée.
+ * US-18 et US-23 : colonne dont les lignes se déplacent par leur poignée. Un trait montre où la ligne sera posée.
  * [row] reçoit le geste à placer sur la poignée. [scroll] est le défilement de la page, qui suit le doigt près des bords.
+ * Avec [onTap], la poignée se saisit après un court appui : un mouvement rapide fait défiler la page, un simple toucher
+ * appelle [onTap].
  */
 @Composable
 fun <K : Any> ReorderColumn(
@@ -101,6 +120,9 @@ fun <K : Any> ReorderColumn(
     scroll: ScrollState,
     onOrder: (List<K>) -> Unit,
     modifier: Modifier = Modifier,
+    spacing: Dp = 0.dp,
+    shape: Shape = FieldShape,
+    onTap: (() -> Unit)? = null,
     row: @Composable (key: K, handle: Modifier) -> Unit,
 ) {
     val state = remember { DragState<K>() }
@@ -108,6 +130,7 @@ fun <K : Any> ReorderColumn(
     val haptic = LocalHapticFeedback.current
     val latest by rememberUpdatedState(order)
     val save by rememberUpdatedState(onOrder)
+    val tap by rememberUpdatedState(onTap)
     val target by remember { derivedStateOf { state.after(latest) } }
     FollowFinger(state, scroll)
 
@@ -120,7 +143,7 @@ fun <K : Any> ReorderColumn(
     }
 
     Box(modifier) {
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
             order.forEach { key ->
                 key(key) {
                     val place = remember { Row(scope).also { state.rows[key] = it } }
@@ -130,14 +153,15 @@ fun <K : Any> ReorderColumn(
                             .zIndex(if (dragged) 1f else 0f)
                             .onPlaced(place::place)
                             .offset { IntOffset(0, place.shift.roundToInt()) }
-                            .then(if (dragged) Modifier.lifted() else Modifier),
+                            .then(if (dragged) Modifier.lifted(shape) else Modifier),
                     ) {
                         row(
                             key,
                             Modifier.pointerInput(key) {
                                 awaitEachGesture {
                                     val down = awaitFirstDown()
-                                    down.consume()
+                                    val onlyTouched = tap
+                                    if (onlyTouched == null) down.consume() else if (!held(down.id, onlyTouched)) return@awaitEachGesture
                                     place.hold()
                                     // La poignée est au milieu de la ligne, plus haute qu'elle en gros texte.
                                     state.finger = place.top + (place.height - size.height) / 2f + down.position.y
@@ -165,7 +189,9 @@ fun <K : Any> ReorderColumn(
             // Par-dessus la ligne soulevée, qui le cacherait.
             DropLine(
                 Modifier.offset {
-                    val y = target?.let { state.rows[it] }?.let { it.top + it.height } ?: 0f
+                    // Au milieu de l'intervalle entre deux lignes, et au-dessus de la première.
+                    val gap = spacing.toPx() / 2
+                    val y = target?.let { state.rows[it] }?.let { it.top + it.height + gap } ?: -gap
                     IntOffset(0, y.roundToInt() - 2.dp.roundToPx())
                 },
             )
@@ -173,11 +199,29 @@ fun <K : Any> ReorderColumn(
     }
 }
 
+/** Vrai si le doigt reste posé sans bouger. Sinon le geste est laissé à la page, qui défile. */
+private suspend fun AwaitPointerEventScope.held(pointer: PointerId, onTap: () -> Unit): Boolean {
+    var moved = 0f
+    val given = withTimeoutOrNull(HOLD_MS) {
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == pointer } ?: break
+            if (change.changedToUp()) {
+                change.consume()
+                onTap()
+                break
+            }
+            moved += change.positionChange().getDistance()
+            if (change.isConsumed || moved > viewConfiguration.touchSlop) break
+        }
+    }
+    return given == null
+}
+
 /** La bordure la détache des autres en thème sombre, où l'ombre ne se voit pas. */
 @Composable
-private fun Modifier.lifted() = shadow(8.dp, FieldShape)
-    .background(CabasTheme.colors.card, FieldShape)
-    .border(1.dp, CabasTheme.colors.line, FieldShape)
+private fun Modifier.lifted(shape: Shape) = shadow(8.dp, shape)
+    .background(CabasTheme.colors.card, shape)
+    .border(1.dp, CabasTheme.colors.line, shape)
 
 @Composable
 private fun DropLine(modifier: Modifier) =
@@ -208,4 +252,22 @@ private fun <K : Any> FollowFinger(state: DragState<K>, scroll: ScrollState) {
             state.finger += moved
         }
     }
+}
+
+/** Six points, avec le geste reçu de [ReorderColumn]. */
+@Composable
+fun DragHandle(gesture: Modifier) = Box(gesture.size(48.dp, 56.dp), contentAlignment = Alignment.Center) {
+    Icon(painterResource(R.drawable.ic_drag), null, Modifier.size(16.dp, 20.dp), tint = CabasTheme.colors.secondary)
+}
+
+/** Sans voir l'écran, on ne peut pas viser la poignée : les mêmes gestes sont proposés par la lecture d'écran. */
+@Composable
+fun Modifier.moveActions(onUp: (() -> Unit)?, onDown: (() -> Unit)?): Modifier {
+    val up = stringResource(R.string.move_up)
+    val down = stringResource(R.string.move_down)
+    val actions = listOfNotNull(
+        onUp?.let { CustomAccessibilityAction(up) { it(); true } },
+        onDown?.let { CustomAccessibilityAction(down) { it(); true } },
+    )
+    return semantics { customActions = actions }
 }

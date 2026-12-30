@@ -5,8 +5,11 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fr.cabas.courses.data.CabasDatabase
+import fr.cabas.courses.data.StoreRepository
 import java.io.File
 import java.io.FileNotFoundException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -98,6 +101,38 @@ class DatabaseUpgradeTest {
         db.openHelper.writableDatabase.query(query).use {
             it.moveToFirst()
             assertEquals(listOf("Épicerie", "1", "Riz", "7", "0"), (0..4).map(it::getString))
+        }
+        db.close()
+    }
+
+    /** La 0.7.0 est installée chez les premiers utilisateurs, avec leurs vraies listes. */
+    @Test
+    fun aDatabaseFromThe070KeepsItsDataAndItsOrder() {
+        createFromSchema(version = 3).use {
+            it.execSQL("INSERT INTO store (id, name, position) VALUES (1, 'Leclerc', 1), (2, 'Biocoop', 2), (3, 'Marché', 3)")
+            it.execSQL("INSERT INTO category (id, name, icon, color, position, provided) VALUES (1, 'Jardin', 'plante', 'vert', 1, 0)")
+            it.execSQL(
+                "INSERT INTO product (`key`, name, lastUsedAt, categoryId, forgotten) " +
+                    "VALUES ('terreau', 'Terreau', 7, 1, 0), ('gadget', 'Gadget', 8, NULL, 1)",
+            )
+            it.execSQL(
+                "INSERT INTO item (id, storeId, productKey, name, quantity, position, checkedAt) " +
+                    "VALUES (1, 2, 'terreau', 'Terreau', '2 sacs', 1, NULL), (2, 2, 'gadget', 'Gadget', '', 2, 42)",
+            )
+        }
+
+        val db = CabasDatabase.open(context, FILE)
+        runBlocking {
+            val stores = StoreRepository(db)
+            assertEquals(listOf("Leclerc" to 0, "Biocoop" to 2, "Marché" to 0), stores.stores.first().map { it.name to it.total })
+            stores.setOrder(listOf(3, 1, 2))
+            assertEquals(listOf("Marché" to 0, "Leclerc" to 0, "Biocoop" to 1), stores.stores.first().map { it.name to it.toBuy })
+        }
+        val query = "SELECT item.name, quantity, checkedAt, category.name, forgotten FROM item " +
+            "JOIN product ON product.`key` = productKey LEFT JOIN category ON category.id = categoryId ORDER BY item.position"
+        db.openHelper.writableDatabase.query(query).use {
+            val rows = buildList { while (it.moveToNext()) add((0..4).map(it::getString)) }
+            assertEquals(listOf(listOf("Terreau", "2 sacs", null, "Jardin", "0"), listOf("Gadget", "", "42", null, "1")), rows)
         }
         db.close()
     }

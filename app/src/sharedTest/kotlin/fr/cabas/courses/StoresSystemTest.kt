@@ -1,7 +1,19 @@
 package fr.cabas.courses
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTouchInput
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StoresSystemTest : SystemTest() {
@@ -104,6 +116,74 @@ class StoresSystemTest : SystemTest() {
         createStoreThenHome("Leclerc")
         ui.activityRule.scenario.recreate()
         see("Leclerc")
+    }
+
+    private val card = hasText(string(R.string.list_empty_short)) and hasClickAction()
+
+    private fun shownStores(): List<String> = ui.onAllNodes(card).fetchSemanticsNodes()
+        .sortedBy { it.positionInRoot.y }
+        .map { it.config[SemanticsProperties.Text].first().text }
+
+    private fun waitForStores(vararg names: String) {
+        runCatching { ui.waitUntil(WAIT) { shownStores() == names.toList() } }
+        assertEquals(names.toList(), shownStores())
+    }
+
+    private fun handle(name: String): SemanticsNodeInteraction {
+        val id = runBlocking { app.stores.stores.first().single { it.name == name }.id }
+        return ui.onNodeWithTag("poignee-$id")
+    }
+
+    /** Déplace un magasin de [rows] places. [hold] : temps d'appui avant de bouger. */
+    private fun drag(name: String, rows: Float, hold: Long = 300) {
+        val height = ui.onAllNodes(card).fetchSemanticsNodes().map { it.positionInRoot.y }.sorted().let { it[1] - it[0] }
+        handle(name).performTouchInput {
+            down(center)
+            advanceEventTime(hold)
+            repeat(12) { moveBy(Offset(0f, height * rows / 12)) }
+            up()
+        }
+    }
+
+    @Test
+    fun us18_draggingAHandleChangesTheOrderForGood() {
+        listOf("Leclerc", "Biocoop", "Pharmacie").forEach { createStoreThenHome(it) }
+        waitForStores("Leclerc", "Biocoop", "Pharmacie")
+        drag("Leclerc", 1.2f)
+        waitForStores("Biocoop", "Leclerc", "Pharmacie")
+        drag("Pharmacie", -2.4f)
+        waitForStores("Pharmacie", "Biocoop", "Leclerc")
+        ui.activityRule.scenario.recreate()
+        see(string(R.string.new_store_link))
+        waitForStores("Pharmacie", "Biocoop", "Leclerc")
+        createStoreThenHome("Marché")
+        waitForStores("Pharmacie", "Biocoop", "Leclerc", "Marché")
+    }
+
+    @Test
+    fun us18_aQuickMovementOrATouchOnTheHandleMovesNothing() {
+        listOf("Leclerc", "Biocoop").forEach { createStoreThenHome(it) }
+        drag("Leclerc", 1.2f, hold = 0)
+        ui.waitForIdle()
+        waitForStores("Leclerc", "Biocoop")
+        gone(string(R.string.drag_hint))
+        handle("Leclerc").performTouchInput { click() }
+        see(string(R.string.drag_hint))
+        waitForStores("Leclerc", "Biocoop")
+    }
+
+    @Test
+    fun us18_theOrderAlsoChangesWithoutDragging() {
+        listOf("Leclerc", "Biocoop").forEach { createStoreThenHome(it) }
+        move("Biocoop", R.string.move_up)
+        waitForStores("Biocoop", "Leclerc")
+        move("Biocoop", R.string.move_down)
+        waitForStores("Leclerc", "Biocoop")
+    }
+
+    private fun move(name: String, label: Int) {
+        val actions = ui.onNode(card and hasText(name)).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        ui.runOnUiThread { actions.single { it.label == string(label) }.action() }
     }
 
     private fun openStorePage(name: String) {

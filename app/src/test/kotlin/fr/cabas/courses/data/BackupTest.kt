@@ -62,7 +62,8 @@ class BackupTest {
         items.add(leclerc, "Gadget", "")
         items.setChecked(eggs, true)
         items.setCategory(items.items(leclerc).first().single { it.name == "Gadget" }.id, 3)
-        stores.create("Marché")
+        val market = stores.create("Marché").first!!
+        stores.setOrder(listOf(market, leclerc))
         val garden = categories.create("Jardin", "plante", "vert").first!!
         categories.rename(1, "Boire")
         categories.setOrder(listOf(garden))
@@ -76,6 +77,7 @@ class BackupTest {
         items.add(stores.create("Biocoop").first!!, "Lait", "")
         assertTrue(backups.restore((backups.read(target) as BackupReading.Valid).backup))
         assertEquals(before, backups.current())
+        assertEquals(listOf("Marché", "Leclerc"), stores.stores.first().map { it.name })
         assertEquals(listOf("Jardin" to false, "Boire" to true), categories.categories.first().take(2).map { it.name to it.provided })
         assertEquals("sauvegarde.json", backups.fileName(target))
     }

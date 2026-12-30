@@ -30,6 +30,8 @@ class SettingsSystemTest : SystemTest() {
         tap(string(R.string.settings))
         tap(string(R.string.guide))
         listOf(
+            R.string.guide_group_home,
+            R.string.guide_stores,
             R.string.guide_group_list,
             R.string.guide_add,
             R.string.guide_check,

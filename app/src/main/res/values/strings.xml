@@ -109,6 +109,7 @@
     </plurals>
     <string name="move_up">Monter</string>
     <string name="move_down">Descendre</string>
+    <string name="drag_hint">Gardez le doigt sur les points, puis déplacez</string>
     <string name="look">Icône et couleur</string>
     <string name="look_change">Changer</string>
     <string name="look_changed">Icône modifiée</string>
@@ -241,8 +242,11 @@
     <!-- Mode d’emploi -->
     <string name="guide">Mode d’emploi</string>
     <string name="guide_replay">Revoir le geste</string>
+    <string name="guide_group_home">À l’accueil</string>
     <string name="guide_group_list">Dans la liste d’un magasin</string>
     <string name="guide_group_categories">Dans l’écran Catégories</string>
+    <string name="guide_stores">Ranger les magasins</string>
+    <string name="guide_stores_body">Gardez le doigt sur les points, puis déplacez. L’ordre est conservé.</string>
     <string name="guide_add">Ajouter</string>
     <string name="guide_add_body">Écrivez le produit en bas de la liste, avec une quantité si besoin, puis touchez «\u00A0+\u00A0».</string>
     <string name="guide_check">Cocher</string>
@@ -254,6 +258,7 @@
     <string name="guide_categories">Ranger les catégories</string>
     <string name="guide_categories_body">À l’accueil, touchez «\u00A0Catégories\u00A0». Vous pouvez changer leur ordre, leurs produits, ou en créer.</string>
     <string name="guide_sample_category">Fruits et légumes</string>
+    <string name="guide_sample_store">Leclerc</string>
     <string name="guide_sample_name">Tomates</string>
     <string name="guide_sample_quantity">1\u00A0kg</string>
     <string name="guide_sample_opened">Sa page s’ouvre</string>

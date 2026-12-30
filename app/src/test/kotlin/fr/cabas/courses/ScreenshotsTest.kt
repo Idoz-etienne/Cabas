@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Instrumentation.ActivityResult
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.BackEventCompat
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -24,6 +25,7 @@ import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import com.github.takahirom.roborazzi.captureRoboImage
 import fr.cabas.courses.data.ThemeChoice
 import java.io.File
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -49,9 +51,23 @@ class ScreenshotsTest : SystemTest() {
         seed()
         see("Leclerc")
         shot("accueil-$suffix")
+        val last = runBlocking { app.stores.stores.first().last().id }
+        ui.onNodeWithTag("poignee-$last").performTouchInput {
+            down(center)
+            advanceEventTime(300)
+            repeat(10) { moveBy(Offset(0f, -30.dp.toPx())) }
+        }
+        shot("accueil-deplacement-$suffix")
+        ui.onNodeWithTag("poignee-$last").performTouchInput { cancel() }
         tap("Leclerc")
         see("Tomates")
         shot("liste-$suffix")
+        val back = ui.activity.onBackPressedDispatcher
+        ui.runOnUiThread { back.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT)) }
+        ui.runOnUiThread { back.dispatchOnBackProgressed(BackEventCompat(0f, 0f, 0.5f, BackEventCompat.EDGE_LEFT)) }
+        shot("liste-retour-$suffix")
+        ui.runOnUiThread { back.dispatchOnBackCancelled() }
+        gone(string(R.string.new_store_link))
         box("Citrons").performClick()
         ui.waitUntil(WAIT) { shownItems().indexOf("Citrons") > shownItems().indexOf("Bananes") }
         shot("liste-coches-$suffix")
