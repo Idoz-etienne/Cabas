@@ -1,6 +1,7 @@
 package fr.cabas.courses.ui.store
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
@@ -19,22 +20,23 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.cabas.core.NameCheck
-import fr.cabas.core.Names
 import fr.cabas.core.UniqueNames
 import fr.cabas.courses.R
 import fr.cabas.courses.data.StoreRepository
 import fr.cabas.courses.data.StoreSummary
+import fr.cabas.courses.ui.common.AutoSaveField
 import fr.cabas.courses.ui.common.BigButton
 import fr.cabas.courses.ui.common.ConfirmDialog
 import fr.cabas.courses.ui.common.FormColumn
 import fr.cabas.courses.ui.common.Header
 import fr.cabas.courses.ui.common.LabeledField
+import fr.cabas.courses.ui.common.LeaveDialog
 import fr.cabas.courses.ui.common.LocalMessenger
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.TextLink
 import fr.cabas.courses.ui.common.explain
-import fr.cabas.courses.ui.common.rememberAutoSave
-import fr.cabas.courses.ui.common.saveOnBlur
+import fr.cabas.courses.ui.common.rememberLast
+import fr.cabas.courses.ui.common.rememberNameAutoSave
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -92,16 +94,7 @@ fun NewStoreScreen(repository: StoreRepository, onBack: () -> Unit, onCreated: (
             )
         }
     }
-    if (leaving) {
-        ConfirmDialog(
-            title = stringResource(R.string.leave_title),
-            body = stringResource(R.string.leave_body, Names.clean(name)),
-            confirm = stringResource(R.string.leave_confirm),
-            cancel = stringResource(R.string.leave_cancel),
-            onConfirm = onBack,
-            onCancel = { leaving = false },
-        )
-    }
+    if (leaving) LeaveDialog(name, onLeave = onBack, onStay = { leaving = false })
 }
 
 /** US-03 */
@@ -113,17 +106,15 @@ fun EditStoreScreen(
     onBack: () -> Unit,
     onDeleted: () -> Unit,
 ) {
-    val store by remember(id) { repository.store(id) }.collectAsStateWithLifecycle(initialValue = null)
-    // Garde le dernier état connu : après la suppression, la page s'efface sans clignoter.
-    val last = remember { arrayOfNulls<StoreSummary>(1) }
-    store?.let { last[0] = it }
+    val current by remember(id) { repository.store(id) }.collectAsStateWithLifecycle(initialValue = null)
+    val store = rememberLast(current)
     Screen {
-        last[0]?.let { EditStore(it, repository, appScope, onBack, onDeleted) }
+        EditStore(store ?: return@Screen, repository, appScope, onBack, onDeleted)
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.EditStore(
+private fun ColumnScope.EditStore(
     store: StoreSummary,
     repository: StoreRepository,
     appScope: CoroutineScope,
@@ -133,20 +124,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.EditStore(
     val messenger = LocalMessenger.current
     val focus = LocalFocusManager.current
     var deleting by rememberSaveable { mutableStateOf(false) }
-    val name = rememberAutoSave(store.name, appScope) { raw ->
-        val before = store.name
-        if (Names.clean(raw) == before) return@rememberAutoSave before
-        when (val check = repository.rename(store.id, raw)) {
-            is NameCheck.Valid -> {
-                messenger.show(R.string.name_changed) { appScope.launch { repository.rename(store.id, before) } }
-                check.name
-            }
-            else -> {
-                messenger.explain(check, R.string.store_name_empty)
-                before
-            }
-        }
-    }
+    val name = rememberNameAutoSave(store.name, appScope, R.string.store_name_empty) { repository.rename(store.id, it) }
 
     fun leave() {
         name.flush()
@@ -156,16 +134,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.EditStore(
     BackHandler { leave() }
     Header(store.name, ::leave)
     FormColumn {
-        LabeledField(
-            stringResource(R.string.field_name),
-            name.text,
-            { name.text = it },
-            Modifier.saveOnBlur(name),
-            onDone = {
-                name.flush()
-                focus.clearFocus()
-            },
-        )
+        AutoSaveField(stringResource(R.string.field_name), name)
         TextLink(
             stringResource(R.string.delete_store),
             onClick = {

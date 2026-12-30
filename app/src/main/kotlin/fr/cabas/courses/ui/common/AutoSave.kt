@@ -1,7 +1,9 @@
 package fr.cabas.courses.ui.common
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,8 +13,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import fr.cabas.core.NameCheck
+import fr.cabas.core.Names
+import fr.cabas.courses.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -25,7 +31,7 @@ import kotlinx.coroutines.launch
 class AutoSaveState(
     initial: String,
     private val scope: CoroutineScope,
-    private val textState: androidx.compose.runtime.MutableState<String>,
+    textState: MutableState<String>,
 ) {
     var text by textState
     private var sent = initial
@@ -75,7 +81,46 @@ fun rememberAutoSave(saved: String, scope: CoroutineScope, commit: suspend (Stri
     return state
 }
 
-fun Modifier.saveOnBlur(state: AutoSaveState): Modifier {
+/** Pour un nom que [rename] peut refuser : l'app dit pourquoi, ou propose d'annuler. [empty] : le message d'un nom vide. */
+@Composable
+fun rememberNameAutoSave(
+    saved: String,
+    scope: CoroutineScope,
+    @StringRes empty: Int,
+    rename: suspend (String) -> NameCheck,
+): AutoSaveState {
+    val messenger = LocalMessenger.current
+    return rememberAutoSave(saved, scope) { raw ->
+        if (Names.clean(raw) == saved) return@rememberAutoSave saved
+        val check = rename(raw)
+        if (check is NameCheck.Valid) {
+            messenger.show(R.string.name_changed) { scope.launch { rename(saved) } }
+            check.name
+        } else {
+            messenger.explain(check, empty)
+            saved
+        }
+    }
+}
+
+/** Champ d'un formulaire relié à [state]. */
+@Composable
+fun AutoSaveField(label: String, state: AutoSaveState, placeholder: String = "") {
+    val focus = LocalFocusManager.current
+    LabeledField(
+        label,
+        state.text,
+        { state.text = it },
+        Modifier.saveOnBlur(state),
+        placeholder,
+        onDone = {
+            state.flush()
+            focus.clearFocus()
+        },
+    )
+}
+
+private fun Modifier.saveOnBlur(state: AutoSaveState): Modifier {
     var hadFocus = false
     return onFocusChanged {
         if (hadFocus && !it.isFocused) state.flush()

@@ -3,6 +3,7 @@ package fr.cabas.courses.data
 import androidx.room.withTransaction
 import fr.cabas.core.Category
 import fr.cabas.core.NameCheck
+import fr.cabas.core.Reorder
 import fr.cabas.core.UniqueNames
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -44,7 +45,7 @@ class CategoryRepository(private val db: CabasDatabase) {
     /** Celles que [order] ne cite pas restent à la fin, dans leur ordre. */
     suspend fun setOrder(order: List<Long>) = db.withTransaction {
         val all = dao.all().map { it.id }
-        (order.filter { it in all } + (all - order.toSet())).forEachIndexed { index, id -> dao.setPosition(id, index + 1L) }
+        Reorder.show(all, order).forEachIndexed { index, id -> dao.setPosition(id, index + 1L) }
     }
 
     /** Ses produits passent sans catégorie. Sans effet sur une catégorie fournie avec l'app. */

@@ -46,7 +46,6 @@ data class CabasColors(
 
     /** Réservé à « fait ». */
     val done = Color(0xFF6CC48A)
-    val scrim = Color(0x8C171B24)
 }
 
 /** Couleurs au choix des catégories, identiques dans les deux modes. Les noms sont enregistrés en base. */

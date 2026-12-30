@@ -2,6 +2,7 @@ package fr.cabas.courses.data
 
 import androidx.room.withTransaction
 import fr.cabas.core.NameCheck
+import fr.cabas.core.Reorder
 import fr.cabas.core.UniqueNames
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -33,7 +34,7 @@ class StoreRepository(private val db: CabasDatabase) {
     /** US-18. Un magasin absent de [order] reste à la fin. */
     suspend fun setOrder(order: List<Long>) = db.withTransaction {
         val all = dao.all().sortedWith(compareBy({ it.position }, { it.id })).map { it.id }
-        (order.filter { it in all } + (all - order.toSet())).forEachIndexed { index, id -> dao.setPosition(id, index + 1L) }
+        Reorder.show(all, order).forEachIndexed { index, id -> dao.setPosition(id, index + 1L) }
     }
 
     suspend fun delete(id: Long) = dao.delete(id)

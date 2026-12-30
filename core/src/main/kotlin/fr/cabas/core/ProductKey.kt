@@ -1,5 +1,8 @@
 package fr.cabas.core
 
+import java.text.Normalizer
+import java.util.Locale
+
 /**
  * Forme sous laquelle deux saisies désignent le même produit : sans majuscules, accents ni pluriel simple.
  * « tomate » retrouve « Tomates ». Cette forme est enregistrée : la changer demande une migration.
@@ -8,7 +11,7 @@ object ProductKey {
     private val pate = Regex("p[âa]tés?")
 
     fun of(name: String): String {
-        val key = java.text.Normalizer.normalize(name.lowercase(java.util.Locale.FRENCH), java.text.Normalizer.Form.NFC)
+        val key = Normalizer.normalize(name.lowercase(Locale.FRENCH), Normalizer.Form.NFC)
             .replace('-', ' ')
             .split(' ', '\u00A0', '\u202F')
             .filter { it.isNotBlank() }

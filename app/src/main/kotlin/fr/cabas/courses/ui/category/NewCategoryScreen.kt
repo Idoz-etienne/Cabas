@@ -14,16 +14,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.cabas.core.Category
 import fr.cabas.core.NameCheck
-import fr.cabas.core.Names
 import fr.cabas.core.UniqueNames
 import fr.cabas.courses.R
 import fr.cabas.courses.data.CategoryRepository
 import fr.cabas.courses.ui.common.BigButton
 import fr.cabas.courses.ui.common.CategoryDrawings
-import fr.cabas.courses.ui.common.ConfirmDialog
 import fr.cabas.courses.ui.common.FormColumn
 import fr.cabas.courses.ui.common.Header
 import fr.cabas.courses.ui.common.LabeledField
+import fr.cabas.courses.ui.common.LeaveDialog
 import fr.cabas.courses.ui.common.LocalMessenger
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.explain
@@ -90,14 +89,5 @@ private fun ColumnScope.NewCategory(categories: List<Category>, repository: Cate
             dimmed = UniqueNames.check(name, categories.map { it.name }) !is NameCheck.Valid,
         )
     }
-    if (leaving) {
-        ConfirmDialog(
-            title = stringResource(R.string.leave_title),
-            body = stringResource(R.string.leave_body, Names.clean(name)),
-            confirm = stringResource(R.string.leave_confirm),
-            cancel = stringResource(R.string.leave_cancel),
-            onConfirm = onBack,
-            onCancel = { leaving = false },
-        )
-    }
+    if (leaving) LeaveDialog(name, onLeave = onBack, onStay = { leaving = false })
 }

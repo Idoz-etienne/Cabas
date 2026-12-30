@@ -233,6 +233,31 @@ fun <K : Any> ReorderColumn(
     }
 }
 
+/** L'ordre affiché par une [ReorderColumn], et les mêmes déplacements sans glisser, pour la lecture d'écran. */
+class ChosenOrder(val ids: List<Long>, val change: (List<Long>) -> Unit) {
+    /** Vide en première place. */
+    fun up(id: Long): (() -> Unit)? {
+        val index = ids.indexOf(id)
+        return { change(Reorder.move(ids, id, ids.getOrNull(index - 2))) }.takeIf { index > 0 }
+    }
+
+    /** Vide en dernière place. */
+    fun down(id: Long): (() -> Unit)? {
+        val index = ids.indexOf(id)
+        return { change(Reorder.move(ids, id, ids[index + 1])) }.takeIf { index < ids.lastIndex }
+    }
+}
+
+/** L'ordre choisi s'affiche sans attendre qu'il soit enregistré, et sans revenir en arrière entre deux enregistrements. */
+@Composable
+fun rememberChosenOrder(saved: List<Long>, onOrder: (List<Long>) -> Unit): ChosenOrder {
+    var mine by remember { mutableStateOf<List<Long>?>(null) }
+    return ChosenOrder(Reorder.show(saved, mine)) {
+        mine = it
+        onOrder(it)
+    }
+}
+
 /** Vrai si le doigt reste posé sans bouger. Sinon le geste est laissé à la page, qui défile. */
 suspend fun AwaitPointerEventScope.held(pointer: PointerId, onTap: () -> Unit): Boolean {
     var moved = 0f
@@ -263,9 +288,9 @@ fun DropLine(modifier: Modifier) =
 
 val HandleWidth = 48.dp
 
-/** Six points, avec le geste reçu de [ReorderColumn]. */
+/** Six points. [modifier] porte le geste reçu de [ReorderColumn]. */
 @Composable
-fun DragHandle(gesture: Modifier = Modifier) = Box(gesture.size(HandleWidth, 56.dp), contentAlignment = Alignment.Center) {
+fun DragHandle(modifier: Modifier = Modifier) = Box(modifier.size(HandleWidth, 56.dp), contentAlignment = Alignment.Center) {
     Icon(painterResource(R.drawable.ic_drag), null, Modifier.size(16.dp, 20.dp), tint = CabasTheme.colors.secondary)
 }
 
