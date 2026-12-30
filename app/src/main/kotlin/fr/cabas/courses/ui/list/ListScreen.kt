@@ -580,7 +580,7 @@ private fun ItemRow(
             .fillMaxWidth()
             .clip(CardShape)
             .background(colors.card)
-            .then(if (ways.slide) slide.gesture else Modifier),
+            .then(if (ways.slide) slide.gesture else IgnoreSlides),
     ) {
         if (slide.moving) SlideBackground(slide, Modifier.matchParentSize())
         Row(

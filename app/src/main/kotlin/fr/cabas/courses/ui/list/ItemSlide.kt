@@ -3,6 +3,8 @@ package fr.cabas.courses.ui.list
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -86,6 +88,21 @@ internal fun rememberSlide(checked: Boolean, onChange: () -> Unit): SlideState {
     val now by rememberUpdatedState(checked)
     val change by rememberUpdatedState(onChange)
     return remember { SlideState(scope).apply { listen({ now }, { change() }) } }
+}
+
+/**
+ * Sans le réglage, glisser un produit ne fait rien : sinon, lever le doigt au bout du geste le cocherait.
+ * La marge laisse passer un toucher un peu tremblant.
+ */
+internal val IgnoreSlides = Modifier.pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            if (abs(change.position.x - down.position.x) > 24.dp.toPx()) change.consume()
+            if (!change.pressed) break
+        }
+    }
 }
 
 /** Ce que le produit découvre en glissant : ce qu'il va devenir. Vert dès que c'est assez loin pour le cocher. */

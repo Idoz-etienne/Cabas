@@ -66,8 +66,13 @@ class SlideSystemTest : SystemTest() {
     @Test
     fun us22_byDefaultSlidingDoesNothing() {
         list(CheckWays())
-        slide("Gadget", 0.6f)
-        toBuy("Gadget")
+        // Le doigt se lève encore sur le produit : ce n'est pas un toucher.
+        for (part in listOf(0.3f, 0.6f)) {
+            slide("Gadget", part)
+            // Une coche arriverait après son enregistrement.
+            Thread.sleep(500)
+            toBuy("Gadget")
+        }
         box("Gadget").performClick()
         taken("Gadget")
     }
