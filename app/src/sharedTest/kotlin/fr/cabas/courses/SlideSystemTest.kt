@@ -83,6 +83,9 @@ class SlideSystemTest : SystemTest() {
         box("Gadget").performClick()
         see(string(R.string.slide_to_uncheck))
         taken("Gadget")
+        // Le produit pris descend après 0,9 s : l'appui long attend qu'il ait fini de bouger.
+        waitForItems("Bidule", "Gadget")
+        ui.waitForIdle()
         openItem("Gadget")
     }
 
