@@ -2,7 +2,9 @@ package fr.cabas.courses
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -132,9 +134,14 @@ abstract class SystemTest {
             .mapNotNull { node -> node.config[SemanticsProperties.Text].first().text.takeIf { it in names } }
     }
 
+    /** Ce que l'écran montre, pour comprendre un échec sur émulateur. */
+    protected fun onScreen(): String = ui.onAllNodes(SemanticsMatcher("tout") { true }).fetchSemanticsNodes()
+        .flatMap { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } }
+        .joinToString(" | ", prefix = "À l'écran : ")
+
     protected fun waitForItems(vararg names: String) {
         runCatching { ui.waitUntil(WAIT) { shownItems() == names.toList() } }
-        assertEquals(names.toList(), shownItems())
+        assertEquals(onScreen(), names.toList(), shownItems())
     }
 
     protected companion object {
