@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,9 +27,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import fr.cabas.core.ListItem
@@ -39,6 +37,7 @@ import fr.cabas.courses.ui.common.CardShape
 import fr.cabas.courses.ui.common.DropLine
 import fr.cabas.courses.ui.common.HandleWidth
 import fr.cabas.courses.ui.common.ScreenMargin
+import fr.cabas.courses.ui.common.ScrollNearEdges
 import fr.cabas.courses.ui.common.held
 import fr.cabas.courses.ui.common.lifted
 import kotlin.math.roundToInt
@@ -213,35 +212,13 @@ internal fun ItemDragBox(
         content()
         state.item?.let { item ->
             // La ligne d'origine reste seule lue par la lecture d'écran.
-            lifted(item, Modifier.clearAndSetSemantics {}.padding(horizontal = ScreenMargin).offset { IntOffset(0, state.top.roundToInt()) }.lifted(CardShape))
+            lifted(item, Modifier.padding(horizontal = ScreenMargin).offset { IntOffset(0, state.top.roundToInt()) }.clearAndSetSemantics { testTag = "souleve" }.lifted(CardShape))
             if (state.following) {
                 DropLine(Modifier.padding(horizontal = ScreenMargin).offset { IntOffset(0, state.line.roundToInt() - 2.dp.roundToPx()) })
             }
         }
     }
-    ScrollNearEdges(state, list)
-}
-
-/** Fait défiler la liste tant que le doigt reste près du haut ou du bas. */
-@Composable
-private fun ScrollNearEdges(state: ItemDragState, list: LazyListState) {
-    if (!state.following) return
-    val density = LocalDensity.current
-    val direction by remember {
-        derivedStateOf {
-            val edge = with(density) { 56.dp.toPx() }
-            when {
-                state.finger < edge && list.canScrollBackward -> -1
-                state.finger > list.layoutInfo.viewportSize.height - edge && list.canScrollForward -> 1
-                else -> 0
-            }
-        }
-    }
-    LaunchedEffect(direction) {
-        val step = with(density) { 7.dp.toPx() } * direction
-        while (direction != 0) {
-            withFrameNanos {}
-            list.scrollBy(step)
-        }
+    if (state.following) {
+        ScrollNearEdges({ state.finger }, { list.layoutInfo.viewportSize.height }, list) { list.scrollBy(it) }
     }
 }

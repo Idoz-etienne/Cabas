@@ -20,4 +20,11 @@ class ReorderTest {
         assertEquals(order, Reorder.move(order, "a", after = null))
         assertEquals(order, Reorder.move(order, "x", after = "a"))
     }
+
+    @Test
+    fun `US-18 et US-23 l'ordre choisi reste affiche pendant l'enregistrement`() {
+        assertEquals(order, Reorder.show(order, null))
+        assertEquals(listOf("d", "a", "b", "c"), Reorder.show(order, listOf("d", "a", "b", "c")))
+        assertEquals(listOf("d", "a", "c", "e"), Reorder.show(listOf("a", "c", "d", "e"), listOf("d", "a", "b", "c")))
+    }
 }

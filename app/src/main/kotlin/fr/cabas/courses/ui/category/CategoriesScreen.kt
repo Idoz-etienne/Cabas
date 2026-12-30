@@ -84,12 +84,13 @@ fun CategoriesScreen(
             }
             seen = list.size
         }
-        // L'ordre choisi s'affiche sans attendre qu'il soit enregistré.
-        var chosen by remember(list) { mutableStateOf(list.map { it.id }) }
+        // L'ordre choisi s'affiche sans attendre qu'il soit enregistré, et sans revenir en arrière entre deux enregistrements.
+        var mine by remember { mutableStateOf<List<Long>?>(null) }
+        val chosen = Reorder.show(list.map { it.id }, mine)
         val byId = list.associateBy { it.id }
 
         fun reorder(order: List<Long>) {
-            chosen = order
+            mine = order
             appScope.launch { repository.setOrder(order) }
         }
 

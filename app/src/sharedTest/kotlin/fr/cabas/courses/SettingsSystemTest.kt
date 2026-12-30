@@ -2,10 +2,16 @@ package fr.cabas.courses
 
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -23,6 +29,31 @@ class SettingsSystemTest : SystemTest() {
         waitForBackground(0xFF171B24)
         tap(string(R.string.theme_light))
         waitForBackground(0xFFFAFAF7)
+    }
+
+    @Test
+    fun us22_atLeastOneWayToCheckStays() {
+        tap(string(R.string.settings))
+        fun way(text: Int) = ui.onNode(isToggleable() and hasText(string(text)))
+        see(string(R.string.check_touch))
+        way(R.string.check_touch).performScrollTo().assertIsOn()
+        way(R.string.check_slide).performScrollTo().assertIsOff()
+        way(R.string.check_touch).performScrollTo().performClick()
+        see(string(R.string.check_ways_last))
+        way(R.string.check_touch).assertIsOn()
+        way(R.string.check_slide).performScrollTo().performClick().assertIsOn()
+        way(R.string.check_touch).performScrollTo().performClick().assertIsOff()
+        way(R.string.check_slide).performScrollTo().performClick().assertIsOn()
+        // Le mode d'emploi ne montre que la façon choisie.
+        ui.onNodeWithText(string(R.string.guide)).performScrollTo()
+        tap(string(R.string.guide))
+        see(string(R.string.guide_slide))
+        gone(string(R.string.guide_check))
+        tap(string(R.string.back))
+        ui.activityRule.scenario.recreate()
+        see(string(R.string.check_touch))
+        way(R.string.check_touch).assertIsOff()
+        way(R.string.check_slide).assertIsOn()
     }
 
     @Test

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import com.github.takahirom.roborazzi.captureRoboImage
+import fr.cabas.courses.data.CheckWays
 import fr.cabas.courses.data.ThemeChoice
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -132,12 +133,19 @@ class ScreenshotsTest : SystemTest() {
         tap(string(R.string.settings))
         see(string(R.string.theme))
         shot("reglages-$suffix")
+        ui.runOnUiThread { app.check.set(CheckWays(touch = false, slide = true)) }
+        ui.onNode(hasText(string(R.string.check_slide))).performScrollTo()
+        shot("reglages-glisser-$suffix")
         tap(string(R.string.guide))
         see(string(R.string.guide_edit))
         shot("mode-emploi-$suffix")
         ui.onNode(hasText(string(R.string.guide_categories))).performScrollTo()
         shot("mode-emploi-bas-$suffix")
         tap(string(R.string.back))
+        see(string(R.string.theme))
+        home()
+        slides(suffix)
+        tap(string(R.string.settings))
         see(string(R.string.theme))
         val file = File(app.cacheDir, "cabas-2026-12-29.json")
         runBlocking { app.backups.export(Uri.fromFile(file)) }
@@ -149,6 +157,22 @@ class ScreenshotsTest : SystemTest() {
         ui.waitForIdle()
         ui.onNode(isDialog()).captureRoboImage("build/ecrans/import-$suffix.png")
         Intents.release()
+    }
+
+    /** En glissant seulement : pas de case sur un produit à acheter. */
+    private fun slides(suffix: String) {
+        tap("Leclerc")
+        see("Tomates")
+        shot("glisser-$suffix")
+        listOf(60 to "un-peu", 190 to "assez").forEach { (distance, name) ->
+            box("Cadeau pour Paul").performTouchInput {
+                down(center)
+                repeat(10) { moveBy(Offset(distance.dp.toPx() / 10, 0f)) }
+            }
+            shot("glisser-$name-$suffix")
+            box("Cadeau pour Paul").performTouchInput { cancel() }
+        }
+        home()
     }
 
     private fun categories(suffix: String) {
