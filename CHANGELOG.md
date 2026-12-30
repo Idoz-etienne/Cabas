@@ -6,6 +6,8 @@
 - Réglage « Cocher un produit » : toucher, glisser ou les deux. Toucher seul est le choix de départ (US-22).
 - En glissant seulement, un produit à acheter n'a pas de case, un produit pris garde la case verte.
 - Le mode d'emploi montre les façons de cocher choisies. L'export les contient (format 3) ; les anciens fichiers restent lisibles.
+- Correction : prendre un magasin, une catégorie ou un produit près du haut ou du bas de l'écran ne fait plus défiler la page d'un coup. Elle défile quand le doigt va vers le bord, en accélérant peu à peu, à la même vitesse sur tous les écrans (US-18, US-19, US-23).
+- Correction : une fois posé, un magasin ou une catégorie rejoint sa place d'un seul mouvement, par-dessus les autres.
 
 ## 0.9.0 (30 décembre 2026)
 

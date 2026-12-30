@@ -141,17 +141,18 @@ fun HomeScreen(
 private fun Stores(list: List<StoreSummary>, onOpen: (Long) -> Unit, modifier: Modifier, onOrder: (List<Long>) -> Unit) {
     val messenger = LocalMessenger.current
     val scroll = rememberScrollState()
-    // L'ordre choisi s'affiche sans attendre qu'il soit enregistré.
-    var chosen by remember(list) { mutableStateOf(list.map { it.id }) }
+    // L'ordre choisi s'affiche sans attendre qu'il soit enregistré, et sans revenir en arrière entre deux enregistrements.
+    var mine by remember { mutableStateOf<List<Long>?>(null) }
+    val chosen = Reorder.show(list.map { it.id }, mine)
     val byId = list.associateBy { it.id }
 
     fun reorder(order: List<Long>) {
-        chosen = order
+        mine = order
         onOrder(order)
     }
 
     // La marge du haut laisse voir le trait d'arrivée au-dessus du premier magasin.
-    Column(modifier.verticalScroll(scroll).padding(start = ScreenMargin, end = ScreenMargin, top = 10.dp, bottom = 20.dp)) {
+    Column(modifier.testTag("defiler").verticalScroll(scroll).padding(start = ScreenMargin, end = ScreenMargin, top = 10.dp, bottom = 20.dp)) {
         ReorderColumn(
             chosen,
             scroll,

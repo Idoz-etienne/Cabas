@@ -375,7 +375,7 @@ private fun Items(
         lifted = { item, place -> ItemRow(item, ways, null, {}, {}, {}, null, null, place) },
     ) {
         LazyColumn(
-            Modifier.fillMaxSize().cardsBehindProducts(listState, rows, colors.card, colors.dark),
+            Modifier.fillMaxSize().testTag("produits").cardsBehindProducts(listState, rows, colors.card, colors.dark),
             state = listState,
             contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 2.dp, bottom = 20.dp),
         ) {

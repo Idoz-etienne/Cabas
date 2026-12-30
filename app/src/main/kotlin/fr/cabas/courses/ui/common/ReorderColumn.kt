@@ -1,7 +1,8 @@
 package fr.cabas.courses.ui.common
 
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -44,7 +43,6 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,7 +66,13 @@ private class Row(private val scope: CoroutineScope) {
     var top = 0f
     var height = 0
     var shift by mutableFloatStateOf(0f)
+
+    /** Vrai tant qu'elle suit le doigt ou rejoint sa place : elle reste au-dessus des autres. */
+    var lifted by mutableStateOf(false)
+        private set
     private var placed = false
+    private var held = false
+    private var velocity = 0f
     private var gliding: Job? = null
 
     fun place(coordinates: LayoutCoordinates) {
@@ -76,7 +80,7 @@ private class Row(private val scope: CoroutineScope) {
         height = coordinates.size.height
         if (placed && now != top) {
             shift += top - now
-            glide()
+            if (!held) glide()
         }
         top = now
         placed = true
@@ -84,11 +88,28 @@ private class Row(private val scope: CoroutineScope) {
 
     fun hold() {
         gliding?.cancel()
+        velocity = 0f
+        held = true
+        lifted = true
     }
 
-    fun glide() {
+    /** Le doigt est levé. */
+    fun release() {
+        held = false
+        glide()
+    }
+
+    /** Reprend la vitesse du trajet en cours : changer de place en route ne donne pas d'à-coup. */
+    private fun glide() {
         gliding?.cancel()
-        gliding = scope.launch { animate(shift, 0f, animationSpec = tween(300)) { value, _ -> shift = value } }
+        gliding = scope.launch {
+            animate(shift, 0f, velocity, spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)) { value, speed ->
+                shift = value
+                velocity = speed
+            }
+            velocity = 0f
+            lifted = false
+        }
     }
 }
 
@@ -132,28 +153,41 @@ fun <K : Any> ReorderColumn(
     val save by rememberUpdatedState(onOrder)
     val tap by rememberUpdatedState(onTap)
     val target by remember { derivedStateOf { state.after(latest) } }
-    FollowFinger(state, scroll)
-
-    fun drop(key: K, cancelled: Boolean) {
-        val after = state.after(latest)
-        state.dragged = null
-        state.rows[key]?.glide()
-        val changed = Reorder.move(latest, key, after)
-        if (!cancelled && changed != latest) save(changed)
+    var above by remember { mutableFloatStateOf(0f) }
+    if (state.dragged != null) {
+        ScrollNearEdges(
+            finger = { state.finger + above - scroll.value },
+            height = { scroll.viewportSize },
+            scroll = scroll,
+        ) { step ->
+            // La valeur rendue par scrollBy compte deux fois les fractions de pixel : la ligne quitterait le doigt.
+            val before = scroll.value
+            scroll.scrollBy(step)
+            val moved = scroll.value - before
+            state.dragged?.let { state.rows[it] }?.let { it.shift += moved }
+            state.finger += moved
+        }
     }
 
-    Box(modifier) {
+    fun drop(key: K, cancelled: Boolean) {
+        val changed = Reorder.move(latest, key, state.after(latest))
+        state.dragged = null
+        if (!cancelled && changed != latest) save(changed)
+        state.rows[key]?.release()
+    }
+
+    // [above] : ce qui précède la colonne dans la page.
+    Box(Modifier.onPlaced { above = it.positionInParent().y }.then(modifier)) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
             order.forEach { key ->
                 key(key) {
                     val place = remember { Row(scope).also { state.rows[key] = it } }
-                    val dragged = state.dragged == key
                     Box(
                         Modifier
-                            .zIndex(if (dragged) 1f else 0f)
+                            .zIndex(if (state.dragged == key) 2f else if (place.lifted) 1f else 0f)
                             .onPlaced(place::place)
                             .offset { IntOffset(0, place.shift.roundToInt()) }
-                            .then(if (dragged) Modifier.lifted(shape) else Modifier),
+                            .then(if (place.lifted) Modifier.lifted(shape) else Modifier),
                     ) {
                         row(
                             key,
@@ -164,7 +198,7 @@ fun <K : Any> ReorderColumn(
                                     if (onlyTouched == null) down.consume() else if (!held(down.id, onlyTouched)) return@awaitEachGesture
                                     place.hold()
                                     // La poignée est au milieu de la ligne, plus haute qu'elle en gros texte.
-                                    state.finger = place.top + (place.height - size.height) / 2f + down.position.y
+                                    state.finger = place.top + place.shift + (place.height - size.height) / 2f + down.position.y
                                     state.dragged = key
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     var finished = false
@@ -226,33 +260,6 @@ fun Modifier.lifted(shape: Shape) = shadow(8.dp, shape)
 @Composable
 fun DropLine(modifier: Modifier) =
     Box(modifier.fillMaxWidth().height(4.dp).background(CabasTheme.colors.accentLine, RoundedCornerShape(2.dp)))
-
-/** Fait défiler la page tant que le doigt reste près du haut ou du bas. */
-@Composable
-private fun <K : Any> FollowFinger(state: DragState<K>, scroll: ScrollState) {
-    val density = LocalDensity.current
-    val dragged = state.dragged ?: return
-    val direction by remember {
-        derivedStateOf {
-            val edge = with(density) { 56.dp.toPx() }
-            val y = state.finger - scroll.value
-            when {
-                y < edge && scroll.canScrollBackward -> -1
-                y > scroll.viewportSize - edge && scroll.canScrollForward -> 1
-                else -> 0
-            }
-        }
-    }
-    LaunchedEffect(dragged, direction) {
-        val step = with(density) { 7.dp.toPx() } * direction
-        while (direction != 0) {
-            withFrameNanos {}
-            val moved = scroll.scrollBy(step)
-            state.rows[dragged]?.let { it.shift += moved }
-            state.finger += moved
-        }
-    }
-}
 
 val HandleWidth = 48.dp
 
