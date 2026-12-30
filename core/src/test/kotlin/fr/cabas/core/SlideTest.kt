@@ -7,10 +7,10 @@ import org.junit.Test
 
 class SlideTest {
     @Test
-    fun `US-21 le produit change a partir de 40 pour cent de la largeur`() {
-        assertFalse(Slide.changes(39.9f, 100f))
-        assertTrue(Slide.changes(40f, 100f))
-        assertTrue(Slide.changes(-40f, 100f))
+    fun `US-21 le produit change a partir de la moitie de la largeur`() {
+        assertFalse(Slide.changes(49.9f, 100f))
+        assertTrue(Slide.changes(50f, 100f))
+        assertTrue(Slide.changes(-50f, 100f))
         assertFalse(Slide.changes(0f, 0f))
     }
 

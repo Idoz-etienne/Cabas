@@ -1,6 +1,6 @@
 # Cabas
 
-App Android de liste de courses : une liste par magasin, rangée par catégorie, à cocher en rayon, en touchant ou en glissant. Les catégories se créent, se modifient et s'ordonnent à la main, comme les magasins et les produits. Elle fonctionne hors ligne, sans compte. Un mode d'emploi court se trouve dans les Réglages.
+App Android de liste de courses : une liste par magasin, rangée par catégorie, à cocher en rayon, en touchant ou en glissant. Les catégories se créent, se modifient et s'ordonnent à la main, comme les magasins et les produits. Elle fonctionne hors ligne, sans compte. Toutes les données s'exportent dans un fichier et s'importent depuis les Réglages, où se trouve aussi un mode d'emploi court.
 
 ## Installer
 
@@ -21,12 +21,11 @@ Il faut un JDK 21 et le SDK Android.
 ./gradlew :app:assembleDebug                  # APK de debug
 ```
 
-- `core` : règles métier en Kotlin pur.
-- `core/.../Catalogue.kt` : catégories et produits fournis, copiés une seule fois dans la base du téléphone.
-- `app` : interface (Jetpack Compose) et données (Room).
+- `core` : règles métier en Kotlin pur. `Catalogue.kt` : catégories et produits fournis, copiés une seule fois dans la base du téléphone.
+- `app` : interface (Jetpack Compose), un dossier par écran sous `ui`, et données (Room) sous `data`.
 - `app/src/sharedTest` : tests système, joués sur la JVM et sur émulateur.
 - `app/schemas` : structure de chaque version de la base. Toute modification demande une migration.
-- `BackupFile.kt` : format du fichier exporté. Toute évolution augmente son numéro et garde la lecture des anciens.
+- `app/.../data/BackupFile.kt` : format du fichier exporté. Toute évolution augmente son numéro et garde la lecture des anciens.
 - [Traçabilité des tests et des user stories](docs/tracabilite.md).
 
 Les images des écrans sont produites par `ScreenshotsTest` dans `app/build/ecrans`.

@@ -1,16 +1,25 @@
 package fr.cabas.courses.ui.list
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -21,17 +30,31 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import fr.cabas.core.ListItem
+import fr.cabas.courses.R
 import fr.cabas.courses.ui.common.CardShape
 import fr.cabas.courses.ui.common.DropLine
 import fr.cabas.courses.ui.common.HandleWidth
@@ -39,6 +62,7 @@ import fr.cabas.courses.ui.common.ScreenMargin
 import fr.cabas.courses.ui.common.ScrollNearEdges
 import fr.cabas.courses.ui.common.held
 import fr.cabas.courses.ui.common.lifted
+import fr.cabas.courses.ui.theme.CabasTheme
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -64,6 +88,15 @@ class ItemDragState(private val list: LazyListState) {
     internal var following by mutableStateOf(false)
     internal var finger by mutableFloatStateOf(0f)
     internal var top by mutableFloatStateOf(0f)
+
+    /** Distance entre le haut de la liste et le bas de ce que dit la zone, au-dessus d'elle. */
+    internal var label by mutableFloatStateOf(0f)
+
+    /** Vrai pendant le déplacement d'un produit qui a une catégorie : on peut l'en sortir. */
+    val canLeave: Boolean get() = following && item?.let { row(it.id) }?.let(::category) != null
+
+    /** Le doigt est au-dessus de la liste, sur la zone « Sortir de la catégorie ». */
+    val leaving: Boolean get() = canLeave && finger < 0
 
     private val info get() = list.layoutInfo
 
@@ -96,16 +129,18 @@ class ItemDragState(private val list: LazyListState) {
     private fun category(product: ListRow.Product): Long? = product.card.takeIf { it != 0L }
 
     internal val drop: ItemDrop?
-        get() = when (val row = passed()) {
-            is ListRow.Title -> ItemDrop(row.category.id, null)
-            is ListRow.Product -> ItemDrop(category(row), row.item.id)
-            // Au-dessus de tout : en tête de la première catégorie, ou des produits sans catégorie.
-            null -> when (val first = rows.firstOrNull()) {
-                is ListRow.Title -> ItemDrop(first.category.id, null)
-                is ListRow.Product -> ItemDrop(category(first), null)
-                null -> null
-            }
+        get() = if (leaving) ItemDrop(null, null) else place()
+
+    private fun place(): ItemDrop? = when (val row = passed()) {
+        is ListRow.Title -> ItemDrop(row.category.id, null)
+        is ListRow.Product -> ItemDrop(category(row), row.item.id)
+        // Au-dessus de tout : en tête de la première catégorie, ou des produits sans catégorie.
+        null -> when (val first = rows.firstOrNull()) {
+            is ListRow.Title -> ItemDrop(first.category.id, null)
+            is ListRow.Product -> ItemDrop(category(first), null)
+            null -> null
         }
+    }
 
     /** Vrai pour la catégorie où le produit arriverait, si ce n'est pas déjà la sienne. */
     fun entering(category: Long): Boolean {
@@ -157,8 +192,12 @@ internal fun ItemDragBox(
     val tap by rememberUpdatedState(onTap)
     val dropped by rememberUpdatedState(onDrop)
 
+    /** Sur la zone, le produit reste en dessous de ce qu'elle dit. */
+    fun shownTop() = if (state.leaving) maxOf(state.top, -state.label) else state.top
+
     fun release(item: ListItem, cancelled: Boolean) {
         val drop = state.drop
+        state.top = shownTop()
         state.following = false
         val before = state.rows
         val saving = if (cancelled || drop == null || state.same(item.id, drop)) null else dropped(item, drop)
@@ -196,9 +235,11 @@ internal fun ItemDragBox(
                         val changes = awaitPointerEvent(PointerEventPass.Initial).changes
                         val change = changes.firstOrNull { it.id == down.id } ?: break
                         val dy = change.position.y - state.finger
+                        val interrupted = change.isConsumed
                         changes.forEach { it.consume() }
                         if (change.changedToUpIgnoreConsumed()) {
-                            finished = true
+                            // Déjà consommé : le téléphone a interrompu le geste, le doigt n'a rien posé.
+                            finished = !interrupted
                             break
                         }
                         state.finger += dy
@@ -213,13 +254,62 @@ internal fun ItemDragBox(
         content()
         state.item?.let { item ->
             // La ligne d'origine reste seule lue par la lecture d'écran.
-            lifted(item, Modifier.padding(horizontal = ScreenMargin).offset { IntOffset(0, state.top.roundToInt()) }.clearAndSetSemantics { testTag = "souleve" }.lifted(CardShape))
-            if (state.following) {
+            lifted(item, Modifier.padding(horizontal = ScreenMargin).offset { IntOffset(0, shownTop().roundToInt()) }.clearAndSetSemantics { testTag = "souleve" }.lifted(CardShape))
+            if (state.following && !state.leaving) {
                 DropLine(Modifier.padding(horizontal = ScreenMargin).offset { IntOffset(0, state.line.roundToInt() - 2.dp.roundToPx()) })
             }
         }
     }
     if (state.following) {
-        ScrollNearEdges({ state.finger }, { list.layoutInfo.viewportSize.height }, list) { list.scrollBy(it) }
+        // Sur la zone, la liste s'arrête : le doigt compte comme loin des bords.
+        ScrollNearEdges({ if (state.leaving) list.layoutInfo.viewportSize.height / 2f else state.finger }, { list.layoutInfo.viewportSize.height }, list) { list.scrollBy(it) }
+    }
+}
+
+/**
+ * US-20 : pendant le déplacement, elle prend la place de l'en-tête. Toujours visible, même en bas d'une longue liste,
+ * et sans décaler les produits.
+ */
+@Composable
+internal fun LeaveZone(state: ItemDragState, modifier: Modifier) = AnimatedVisibility(
+    state.canLeave,
+    modifier,
+    enter = fadeIn(tween(300)),
+    exit = ExitTransition.None,
+) {
+    val colors = CabasTheme.colors
+    val over = state.leaving
+    val gap = with(LocalDensity.current) { 4.dp.toPx() }
+    val ink = if (over) colors.onAccent else colors.text
+    Row(
+        Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .padding(start = ScreenMargin, end = ScreenMargin, top = 4.dp, bottom = 8.dp)
+            .background(if (over) colors.accent else colors.chip, CardShape)
+            .drawBehind {
+                val line = 2.dp.toPx()
+                drawRoundRect(
+                    if (over) colors.accentLine else colors.secondary,
+                    Offset(line / 2, line / 2),
+                    Size(size.width - line, size.height - line),
+                    CornerRadius(15.dp.toPx()),
+                    Stroke(line, pathEffect = if (over) null else PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+                )
+            }
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .testTag("sortir"),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(painterResource(R.drawable.ic_leave), null, tint = ink)
+        Text(
+            stringResource(R.string.move_out_confirm),
+            Modifier.onPlaced { label ->
+                val zone = label.parentLayoutCoordinates!!.parentLayoutCoordinates!!
+                state.label = zone.size.height - zone.localBoundingBoxOf(label).bottom - gap
+            },
+            color = ink,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }

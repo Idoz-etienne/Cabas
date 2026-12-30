@@ -1,5 +1,6 @@
 package fr.cabas.courses.ui.list
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -69,6 +70,7 @@ fun ListScreen(
     val scope = rememberCoroutineScope()
     val store by remember(storeId) { stores.store(storeId) }.collectAsStateWithLifecycle(initialValue = null)
     val listState = rememberLazyListState()
+    val drag = remember { ItemDragState(listState) }
     var shown by remember { mutableStateOf<List<ListGroup>?>(null) }
     /** Catégories terminées que l'on a dépliées. Elles se replient d'elles-mêmes la fois suivante. */
     var unfolded by rememberSaveable { mutableStateOf(emptyList<Long>()) }
@@ -151,7 +153,10 @@ fun ListScreen(
         footer = { AddBar(bar, ::add) },
         aboveFooter = { SuggestionPanel(suggestions, bar::pick, Modifier.align(Alignment.BottomCenter)) },
     ) {
-        Header(store?.name.orEmpty(), onBack, stringResource(R.string.edit), onEditStore)
+        Box {
+            Header(store?.name.orEmpty(), onBack, stringResource(R.string.edit), onEditStore)
+            LeaveZone(drag, Modifier.matchParentSize())
+        }
         when {
             groups == null || items == null -> Unit
             items.isEmpty() -> Text(
@@ -163,6 +168,7 @@ fun ListScreen(
             else -> ListRows(
                 rowsOf(groups, unfolded),
                 listState,
+                drag,
                 allTaken,
                 checked,
                 reveal,

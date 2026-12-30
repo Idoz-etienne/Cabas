@@ -96,6 +96,7 @@ internal fun rowsOf(groups: List<ListGroup>, unfolded: List<Long>): List<ListRow
 internal fun ListRows(
     rows: List<ListRow>,
     listState: LazyListState,
+    drag: ItemDragState,
     allTaken: Boolean,
     checked: Int,
     reveal: Reveal?,
@@ -124,7 +125,6 @@ internal fun ListRows(
         val whole = visible != null && visible.offset >= 0 && visible.offset + visible.size <= info.viewportEndOffset - info.afterContentPadding
         if (!whole) listState.animateScrollToItem(lazyIndex, -margin)
     }
-    val drag = remember { ItemDragState(listState) }
     ItemDragBox(
         drag,
         listState,
