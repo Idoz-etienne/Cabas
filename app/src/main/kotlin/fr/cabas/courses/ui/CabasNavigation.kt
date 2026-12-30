@@ -1,31 +1,19 @@
 package fr.cabas.courses.ui
 
 import android.net.Uri
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import androidx.navigationevent.NavigationEvent
 import fr.cabas.courses.CabasApp
 import fr.cabas.courses.ui.category.CategoriesScreen
 import fr.cabas.courses.ui.category.EditCategoryScreen
@@ -77,14 +65,13 @@ fun CabasNavigation(app: CabasApp) {
         NavHost(
             nav,
             startDestination = Routes.HOME,
-            enterTransition = { fadeIn(tween(300)) },
-            exitTransition = { fadeOut(tween(300)) },
-            popEnterTransition = { uncovered(1) },
-            popExitTransition = { leaving(1) },
-            predictivePopEnterTransition = { edge -> uncovered(direction(edge)) },
-            predictivePopExitTransition = { edge -> leaving(direction(edge)) },
+            // D'un écran à l'autre sans transition, y compris pendant le geste de retour d'Android.
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            predictivePopEnterTransition = { EnterTransition.None },
+            predictivePopExitTransition = { ExitTransition.None },
         ) {
-            page(Routes.HOME) { entry ->
+            composable(Routes.HOME) { entry ->
                 HomeScreen(
                     app.stores,
                     app.scope,
@@ -94,7 +81,7 @@ fun CabasNavigation(app: CabasApp) {
                     onSettings = { nav.open(entry, Routes.SETTINGS) },
                 )
             }
-            page(Routes.NEW_STORE) { entry ->
+            composable(Routes.NEW_STORE) { entry ->
                 NewStoreScreen(
                     app.stores,
                     onBack = { nav.back(entry) },
@@ -103,7 +90,7 @@ fun CabasNavigation(app: CabasApp) {
                     },
                 )
             }
-            page(Routes.LIST, idArgument) { entry ->
+            composable(Routes.LIST, idArgument) { entry ->
                 ListScreen(
                     app.stores,
                     app.items,
@@ -116,7 +103,7 @@ fun CabasNavigation(app: CabasApp) {
                     onOpenItem = { nav.open(entry, Routes.item(entry.routeId, it)) },
                 )
             }
-            page(
+            composable(
                 Routes.ITEM,
                 idArgument + navArgument("item") { type = NavType.LongType },
             ) { entry ->
@@ -130,7 +117,7 @@ fun CabasNavigation(app: CabasApp) {
                     onBack = { nav.back(entry) },
                 )
             }
-            page(Routes.STORE, idArgument) { entry ->
+            composable(Routes.STORE, idArgument) { entry ->
                 EditStoreScreen(
                     app.stores,
                     entry.routeId,
@@ -139,7 +126,7 @@ fun CabasNavigation(app: CabasApp) {
                     onDeleted = { nav.popBackStack(Routes.HOME, inclusive = false) },
                 )
             }
-            page(Routes.CATEGORIES) { entry ->
+            composable(Routes.CATEGORIES) { entry ->
                 CategoriesScreen(
                     app.categories,
                     app.products,
@@ -150,10 +137,10 @@ fun CabasNavigation(app: CabasApp) {
                     onNoCategory = { nav.open(entry, Routes.NO_CATEGORY) },
                 )
             }
-            page(Routes.NEW_CATEGORY) { entry ->
+            composable(Routes.NEW_CATEGORY) { entry ->
                 NewCategoryScreen(app.categories, onBack = { nav.back(entry) })
             }
-            page(Routes.CATEGORY, idArgument) { entry ->
+            composable(Routes.CATEGORY, idArgument) { entry ->
                 EditCategoryScreen(
                     app.categories,
                     app.items,
@@ -164,7 +151,7 @@ fun CabasNavigation(app: CabasApp) {
                     onOpenProduct = { nav.open(entry, Routes.product(it, placing = false)) },
                 )
             }
-            page(Routes.NO_CATEGORY) { entry ->
+            composable(Routes.NO_CATEGORY) { entry ->
                 NoCategoryScreen(
                     app.products,
                     app.scope,
@@ -172,7 +159,7 @@ fun CabasNavigation(app: CabasApp) {
                     onOpenProduct = { nav.open(entry, Routes.product(it, placing = true)) },
                 )
             }
-            page(
+            composable(
                 Routes.PRODUCT,
                 listOf(
                     navArgument("key") { type = NavType.StringType },
@@ -189,7 +176,7 @@ fun CabasNavigation(app: CabasApp) {
                     onBack = { nav.back(entry) },
                 )
             }
-            page(Routes.SETTINGS) { entry ->
+            composable(Routes.SETTINGS) { entry ->
                 SettingsScreen(
                     app.theme,
                     app.stores,
@@ -199,35 +186,14 @@ fun CabasNavigation(app: CabasApp) {
                     onGuide = { nav.open(entry, Routes.GUIDE) },
                 )
             }
-            page(Routes.GUIDE) { entry ->
+            composable(Routes.GUIDE) { entry ->
                 GuideScreen(onBack = { nav.back(entry) })
             }
         }
     }
 }
 
-/** Une page porte une ombre, visible sur son bord quand elle glisse au-dessus de la précédente. */
-private fun NavGraphBuilder.page(
-    route: String,
-    arguments: List<NamedNavArgument> = emptyList(),
-    content: @Composable (NavBackStackEntry) -> Unit,
-) = composable(route, arguments) { entry ->
-    Box(Modifier.shadow(12.dp, clip = false)) { content(entry) }
-}
-
-/** Le retour depuis le bord droit de l'écran pousse la page vers la gauche. */
-private fun direction(edge: Int) = if (edge == NavigationEvent.EDGE_RIGHT) -1 else 1
-
-// Vitesse constante : pendant le geste de retour, la page avance comme le doigt.
-private val slide = tween<IntOffset>(300, easing = LinearEasing)
-
-/** La page quittée sort de l'écran. */
-private fun leaving(direction: Int) = slideOutHorizontally(slide) { it * direction }
-
-/** La page précédente, dessous, arrive d'un peu moins loin. */
-private fun uncovered(direction: Int) = slideInHorizontally(slide) { -it * 18 / 100 * direction }
-
-/** Un double appui pendant le fondu n'ouvre pas deux fois la page et ne vide pas la pile. */
+/** Un double appui n'ouvre pas deux fois la page et ne vide pas la pile. */
 private fun NavHostController.open(from: NavBackStackEntry, route: String) {
     if (from.lifecycle.currentState == Lifecycle.State.RESUMED) navigate(route)
 }

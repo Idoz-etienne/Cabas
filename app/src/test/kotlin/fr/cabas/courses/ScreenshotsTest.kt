@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.Instrumentation.ActivityResult
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.BackEventCompat
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -62,12 +61,6 @@ class ScreenshotsTest : SystemTest() {
         tap("Leclerc")
         see("Tomates")
         shot("liste-$suffix")
-        val back = ui.activity.onBackPressedDispatcher
-        ui.runOnUiThread { back.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT)) }
-        ui.runOnUiThread { back.dispatchOnBackProgressed(BackEventCompat(0f, 0f, 0.5f, BackEventCompat.EDGE_LEFT)) }
-        shot("liste-retour-$suffix")
-        ui.runOnUiThread { back.dispatchOnBackCancelled() }
-        gone(string(R.string.new_store_link))
         box("Citrons").performClick()
         ui.waitUntil(WAIT) { shownItems().indexOf("Citrons") > shownItems().indexOf("Bananes") }
         shot("liste-coches-$suffix")

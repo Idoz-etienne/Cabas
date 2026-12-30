@@ -3,7 +3,7 @@
 ## 0.8.0 (30 décembre 2026)
 
 - Les magasins se rangent à l'accueil : garder le doigt sur les points, puis déplacer. L'ordre est conservé, export compris (US-18).
-- Quitter une page est plus doux : elle suit le doigt et glisse hors de l'écran, au lieu de rétrécir.
+- On passe d'un écran à l'autre sans transition. Avant, la page quittée rétrécissait puis disparaissait.
 - Le mode d'emploi explique comment ranger les magasins.
 - Mise à jour depuis la 0.7.0 : rien ne change dans les données.
 

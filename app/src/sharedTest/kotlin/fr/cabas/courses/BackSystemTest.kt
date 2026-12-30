@@ -1,51 +1,52 @@
 package fr.cabas.courses
 
 import androidx.activity.BackEventCompat
-import androidx.compose.ui.test.hasText
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import org.junit.Assert.assertArrayEquals
 import org.junit.Test
 
-/** Quitter une page par le geste de retour d'Android : elle suit le doigt, puis sort de l'écran. */
+/** D'un écran à l'autre sans transition, y compris avec le geste de retour d'Android. */
 class BackSystemTest : SystemTest() {
-    private val width get() = ui.activity.window.decorView.width.toFloat()
+    private val back get() = ui.activity.onBackPressedDispatcher
 
-    /** Position du bouton « Modifier » de la liste, par rapport à sa place normale. */
-    private fun left() = ui.onNode(hasText(string(R.string.edit))).fetchSemanticsNode().positionInWindow.x
+    private fun pixels() = ui.onRoot().captureToImage().toPixelMap().buffer.copyOf()
 
-    private fun event(progress: Float, edge: Int) = BackEventCompat(progress * width, 400f, progress, edge)
-
-    private fun gesture(edge: Int, vararg steps: Float) {
-        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.dispatchOnBackStarted(event(0f, edge)) }
-        steps.forEach { step ->
-            ui.runOnUiThread { ui.activity.onBackPressedDispatcher.dispatchOnBackProgressed(event(step, edge)) }
+    private fun gesture() {
+        ui.runOnUiThread { back.dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, BackEventCompat.EDGE_LEFT)) }
+        listOf(0.25f, 0.5f, 0.9f).forEach { step ->
+            ui.runOnUiThread { back.dispatchOnBackProgressed(BackEventCompat(0f, 400f, step, BackEventCompat.EDGE_LEFT)) }
             ui.waitForIdle()
         }
     }
 
-    @Test
-    fun thePageFollowsTheFingerAndComesBackWhenTheGestureIsCancelled() {
-        createStore("Leclerc")
-        see(string(R.string.edit))
-        val start = left()
-        gesture(BackEventCompat.EDGE_LEFT, 0.25f, 0.5f)
-        assertEquals(start + width / 2, left(), 2f)
-        // La page d'accueil est déjà visible dessous.
-        see(string(R.string.new_store_link))
-        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.dispatchOnBackCancelled() }
-        gone(string(R.string.new_store_link))
-        assertEquals(start, left(), 2f)
+    private fun openGuide() {
+        tap(string(R.string.settings))
+        tap(string(R.string.guide))
+        see(string(R.string.guide_group_home))
+        gone(string(R.string.theme))
+        ui.waitForIdle()
     }
 
     @Test
-    fun fromTheRightEdgeThePageLeavesToTheLeft() {
-        createStore("Leclerc")
-        see(string(R.string.edit))
-        val start = left()
-        gesture(BackEventCompat.EDGE_RIGHT, 0.25f, 0.5f)
-        assertTrue(left() < start - width / 4)
-        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
-        gone(string(R.string.edit))
-        see(string(R.string.new_store_link))
+    fun thePageStaysStillDuringTheGestureAndAfterACancel() {
+        openGuide()
+        val before = pixels()
+        gesture()
+        assertArrayEquals(before, pixels())
+        ui.runOnUiThread { back.dispatchOnBackCancelled() }
+        ui.waitForIdle()
+        assertArrayEquals(before, pixels())
+        see(string(R.string.guide_group_home))
+    }
+
+    @Test
+    fun thePreviousPageReplacesItAtOnce() {
+        openGuide()
+        gesture()
+        ui.runOnUiThread { back.onBackPressed() }
+        see(string(R.string.theme))
+        gone(string(R.string.guide_group_home))
     }
 }

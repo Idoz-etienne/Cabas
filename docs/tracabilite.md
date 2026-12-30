@@ -30,7 +30,7 @@ Hors user stories :
 | Sujet | Tests |
 | --- | --- |
 | Mode d'emploi dans les Réglages | `SettingsSystemTest.guide*` |
-| Quitter une page par le geste de retour | `BackSystemTest` |
+| Changer d'écran sans transition | `BackSystemTest` |
 | Une mise à jour garde les données | `DatabaseUpgradeTest` |
 | Un ancien export reste lisible | `BackupTest` (fichier figé de la 0.5.0, au format 1) |
 | Les données restent après fermeture | `StoreRepositoryTest`, `ItemRepositoryTest`, `StoresSystemTest.storesSurviveRecreation`, `ListSystemTest.theListSurvivesRecreation` |
