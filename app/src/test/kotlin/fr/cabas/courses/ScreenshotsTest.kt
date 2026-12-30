@@ -63,6 +63,17 @@ class ScreenshotsTest : SystemTest() {
         see("Tomates")
         shot("liste-$suffix")
         val tomatoes = ui.onNodeWithTag("deplacer-Tomates")
+        val grip = tomatoes.fetchSemanticsNode().boundsInRoot.center
+        ui.onRoot().performTouchInput {
+            down(grip)
+            advanceEventTime(300)
+            moveBy(Offset(0f, 20.dp.toPx()))
+        }
+        shot("liste-sortir-$suffix")
+        ui.onRoot().performTouchInput { repeat(10) { moveBy(Offset(0f, (40.dp.toPx() - currentPosition()!!.y) / 3)) } }
+        shot("liste-sortir-dessus-$suffix")
+        ui.onRoot().performTouchInput { cancel() }
+        ui.waitForIdle()
         tomatoes.performTouchInput {
             down(center)
             advanceEventTime(300)
@@ -164,7 +175,7 @@ class ScreenshotsTest : SystemTest() {
         tap("Leclerc")
         see("Tomates")
         shot("glisser-$suffix")
-        listOf(60 to "un-peu", 190 to "assez").forEach { (distance, name) ->
+        listOf(60 to "un-peu", 220 to "assez").forEach { (distance, name) ->
             box("Cadeau pour Paul").performTouchInput {
                 down(center)
                 repeat(10) { moveBy(Offset(distance.dp.toPx() / 10, 0f)) }

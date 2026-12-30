@@ -4,12 +4,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.waitUntilExactlyOneExists
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -124,6 +128,57 @@ class MoveItemsSystemTest : SystemTest() {
         tap(string(R.string.move_out_confirm))
         waitForItems("Gadget", "Tomates")
         gone("Fruits et légumes")
+    }
+
+    @Test
+    fun us20_aProductLeavesItsCategoryEvenWhenEveryProductHasOne() {
+        list("Tomates", "Riz")
+        waitForItems("Riz", "Tomates")
+        ui.onNodeWithTag("sortir").assertDoesNotExist()
+        val question = string(R.string.move_out_title, "Tomates")
+        val header = middle(title("Leclerc"))
+        repeat(2) { turn ->
+            val start = middle(handle("Tomates"))
+            handle("Tomates").performTouchInput {
+                down(center)
+                advanceEventTime(300)
+            }
+            ui.waitUntilExactlyOneExists(hasTestTag("sortir"), WAIT)
+            handle("Tomates").performTouchInput {
+                repeat(12) { moveBy(Offset(0f, (header - start) / 12)) }
+                up()
+            }
+            see(question)
+            ui.onNodeWithTag("sortir").assertDoesNotExist()
+            tap(string(if (turn == 0) R.string.move_cancel else R.string.move_out_confirm))
+            gone(question)
+            if (turn == 0) waitForItems("Riz", "Tomates") else waitForItems("Tomates", "Riz")
+        }
+        gone("Fruits et légumes")
+        // Sans catégorie, il n'y a plus rien à quitter.
+        handle("Tomates").performTouchInput {
+            down(center)
+            advanceEventTime(300)
+            moveBy(Offset(0f, 5f))
+        }
+        ui.waitForIdle()
+        ui.onNodeWithTag("sortir").assertDoesNotExist()
+        ui.onRoot().performTouchInput { up() }
+    }
+
+    @Test
+    fun us20_anInterruptedMoveChangesNothing() {
+        list("Tomates", "Riz")
+        val header = middle(title("Leclerc")) - middle(handle("Tomates"))
+        handle("Tomates").performTouchInput {
+            down(center)
+            advanceEventTime(300)
+            repeat(12) { moveBy(Offset(0f, header / 12)) }
+            cancel()
+        }
+        ui.waitUntil(WAIT) { ui.onAllNodesWithTag("souleve").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText(string(R.string.move_cancel)).assertDoesNotExist()
+        waitForItems("Riz", "Tomates")
     }
 
     @Test

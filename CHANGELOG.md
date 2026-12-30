@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.0.0 (30 décembre 2026)
+
+- Un produit sort toujours de sa catégorie : pendant le déplacement, une zone « Sortir de la catégorie » prend la place du titre du magasin. L'app demande confirmation. Avant, il fallait déjà avoir un produit sans catégorie dans la liste (US-20).
+- Cocher en glissant : le produit change à partir de la moitié de la largeur, au lieu de 40 % (US-21).
+- Correction : un déplacement de produit interrompu par le téléphone ne pose plus le produit. Il revient à sa place (US-19, US-20).
+- Mise à jour depuis la 0.7.0 ou une version plus récente : rien ne change dans les données.
+
 ## 0.10.0 (30 décembre 2026)
 
 - Cocher en glissant : vers la droite quand le produit est pris, vers la gauche pour le remettre à acheter. Il change à partir de 40 % de la largeur (US-21).

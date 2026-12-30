@@ -35,6 +35,6 @@ Hors user stories :
 | --- | --- |
 | Mode d'emploi dans les Réglages | `SettingsSystemTest.guide*` |
 | Changer d'écran sans transition | `BackSystemTest` |
-| Une mise à jour garde les données | `DatabaseUpgradeTest` |
+| Une mise à jour garde les données | `DatabaseUpgradeTest` (depuis chaque version de la base, et depuis la 0.7.0) |
 | Un ancien export reste lisible | `BackupTest` (fichiers figés de la 0.5.0, au format 1, et de la 0.9.0, au format 2) |
 | Les données restent après fermeture | `StoreRepositoryTest`, `ItemRepositoryTest`, `StoresSystemTest.storesSurviveRecreation`, `ListSystemTest.theListSurvivesRecreation` |

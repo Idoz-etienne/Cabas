@@ -4,7 +4,7 @@ import kotlin.math.abs
 
 /** US-21 : glisser un produit vers la droite le coche, vers la gauche le remet à acheter. */
 object Slide {
-    const val THRESHOLD = 0.4f
+    const val THRESHOLD = 0.5f
 
     /** Un produit ne glisse que dans le sens qui le change. */
     fun limit(distance: Float, checked: Boolean): Float =
