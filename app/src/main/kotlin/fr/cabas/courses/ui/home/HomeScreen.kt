@@ -100,7 +100,7 @@ fun HomeScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Image(painterResource(R.drawable.logo), null, Modifier.size(48.dp))
+            Image(painterResource(if (CabasTheme.colors.dark) R.drawable.logo_dark else R.drawable.logo_light), null, Modifier.size(48.dp))
             Text(
                 stringResource(R.string.brand),
                 Modifier.semantics { heading() },

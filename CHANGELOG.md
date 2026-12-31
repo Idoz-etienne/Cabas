@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.1.0 (1er janvier 2027)
+
+- Nouvelle icône : le cabas sur un fond aqua, avec une version sombre. Le téléphone choisit s'il affiche la version sombre ; sinon, il garde la claire.
+- À l'accueil, le logo reprend cette icône et suit le thème de l'app.
+- L'aqua remplace la lavande dans l'app : nombre de produits à acheter, zones de dépôt, « Tout est pris », mode d'emploi. Les couleurs des catégories ne changent pas.
+- Mise à jour depuis la 0.7.0 ou une version plus récente : rien ne change dans les données.
+
 ## 1.0.0 (30 décembre 2026)
 
 - Un produit sort toujours de sa catégorie : pendant le déplacement, une zone « Sortir de la catégorie » prend la place du titre du magasin. L'app demande confirmation. Avant, il fallait déjà avoir un produit sans catégorie dans la liste (US-20).

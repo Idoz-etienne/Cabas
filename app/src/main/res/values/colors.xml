@@ -2,5 +2,4 @@
 <!-- Uniquement ce qu'Android affiche avant l'app. Toutes les autres couleurs sont dans ui/theme/Theme.kt. -->
 <resources>
     <color name="window_background">#FAFAF7</color>
-    <color name="launcher_background">#FAFAF7</color>
 </resources>

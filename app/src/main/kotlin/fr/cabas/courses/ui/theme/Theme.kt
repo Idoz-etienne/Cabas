@@ -38,11 +38,11 @@ data class CabasColors(
     val dark: Boolean,
 ) {
     /** Pastel dominant, identique dans les deux modes, et le texte qui va dessus. */
-    val accent = Color(0xFFC9B8F0)
+    val accent = Color(0xFFA6E3DD)
     val onAccent = Color(0xFF2F3A4F)
 
     /** Bord du pastel, assombri de 20 %. */
-    val accentLine = Color(0xFFA193C0)
+    val accentLine = Color(0xFF85B6B1)
 
     /** Réservé à « fait ». */
     val done = Color(0xFF6CC48A)
