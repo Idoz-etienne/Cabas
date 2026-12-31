@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -250,13 +251,13 @@ private fun StoreCard(
                 Box(
                     Modifier
                         .clearAndSetSemantics {}
-                        .background(colors.accent, CircleShape)
+                        .border(1.5.dp, colors.secondary, CircleShape)
                         .heightIn(min = 32.dp)
                         .widthIn(min = 36.dp)
                         .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("${store.toBuy}", color = colors.onAccent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("${store.toBuy}", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 }
             } else if (store.total > 0) {
                 Image(painterResource(R.drawable.ic_done), null, Modifier.size(28.dp))
