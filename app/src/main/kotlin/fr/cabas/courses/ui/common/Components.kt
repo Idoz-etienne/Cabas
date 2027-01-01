@@ -80,12 +80,12 @@ fun Screen(
             .background(CabasTheme.colors.background)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
-        Box(Modifier.weight(1f).waves()) {
+        Box(Modifier.weight(1f).counterEdge()) {
             Column(Modifier.fillMaxSize(), content = content)
             MessageBar(Modifier.align(Alignment.BottomCenter))
             aboveFooter()
         }
-        Column(Modifier.underWaves().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+        Column(Modifier.counter().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
             footer()
         }
     }

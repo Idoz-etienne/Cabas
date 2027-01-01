@@ -1,7 +1,8 @@
 # Journal des versions
 
-## 1.1.1
+## 1.1.1 (1er janvier 2027)
 
+- Écrans colorés : un comptoir aqua, avec un bord plus clair, remplace les vagues en bas des écrans (US-25).
 - L'icône de l'app reste claire, même quand le téléphone est en sombre. Dans l'app, le logo suit toujours le thème.
 
 ## 1.1.0 (1er janvier 2027)
