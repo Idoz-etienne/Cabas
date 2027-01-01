@@ -79,15 +79,21 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          # Dépôt privé : 2 processeurs au lieu de 4. Une app du système peut alors ne plus répondre, et sa fenêtre
+          # d'erreur prendrait le focus à Cabas : on masque ces fenêtres et on note les apps concernées.
           script: |
             adb shell wm size 1080x2340
             adb shell wm density 450
-            ./gradlew :app:connectedDebugAndroidTest
+            adb logcat -G 16M
+            adb shell settings put global hide_error_dialogs 1
+            ./gradlew :app:connectedDebugAndroidTest || { adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'; touch echec; }
+            echo "Apps sans réponse :"; adb logcat -d -b all | grep -E 'ANR in|am_anr' | cut -c 1-300 || true
+            test ! -e echec
       - name: Écrire les échecs dans le journal
         if: failure()
         run: |
           find app/build/outputs/androidTest-results -name '*.xml' -print0 |
-            xargs -0 -r grep -h -A 12 -E '<failure|<error' | cut -c 1-600 || true
+            xargs -0 -r grep -h -B 1 -A 12 -E '<failure|<error' | cut -c 1-600 || true
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
