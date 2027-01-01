@@ -50,9 +50,9 @@ data class CabasColors(
     val done = Color(0xFF6CC48A)
 }
 
-/** US-25 : bandeau d'en-tête et vagues du bas, en aqua. */
+/** US-25 : bandeau d'en-tête et comptoir en bas de l'écran, en aqua. */
 @Immutable
-data class Decor(val band: Color, val waveBack: Color, val waveFront: Color)
+data class Decor(val band: Color, val counterEdge: Color, val counter: Color)
 
 /** Couleurs au choix des catégories, identiques dans les deux modes. Les noms sont enregistrés en base. */
 private val pastels = mapOf(
@@ -106,13 +106,13 @@ private val Dark = CabasColors(
 
 private val DecoratedLight = Light.copy(
     background = Color(0xFFFCF8EF),
-    decor = Decor(band = Color(0xFFC9F0E7), waveBack = Color(0xFFD0F1E8), waveFront = Color(0xFFB6EDE4)),
+    decor = Decor(band = Color(0xFFC9F0E7), counterEdge = Color(0xFFD0F1E8), counter = Color(0xFFB6EDE4)),
 )
 
-/** Vagues assez sombres pour que le texte secondaire reste lisible par-dessus. */
+/** Comptoir assez sombre pour que le texte secondaire reste lisible par-dessus. */
 private val DecoratedDark = Dark.copy(
     background = Color(0xFF1E1B21),
-    decor = Decor(band = Color(0xFF37484B), waveBack = Color(0xFF2A3136), waveFront = Color(0xFF324043)),
+    decor = Decor(band = Color(0xFF37484B), counterEdge = Color(0xFF2A3136), counter = Color(0xFF324043)),
 )
 
 private val LocalColors = staticCompositionLocalOf { Light }

@@ -235,7 +235,7 @@
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
     <string name="decor">Écrans colorés</string>
-    <string name="decor_body">Bandeau aqua, fond crème et vagues</string>
+    <string name="decor_body">Haut et bas aqua, fond crème</string>
     <string name="backup">Sauvegarde</string>
     <string name="export">Exporter mes données</string>
     <string name="export_note">Magasins, listes et catégories dans un fichier</string>
