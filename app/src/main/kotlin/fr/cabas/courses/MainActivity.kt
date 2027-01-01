@@ -21,11 +21,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             val choice by app.theme.choice.collectAsStateWithLifecycle()
             val dark = choice.isDark()
+            val decorated by app.decor.on.collectAsStateWithLifecycle()
             LaunchedEffect(dark) {
                 val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(style, style)
             }
-            CabasTheme(dark) { CabasNavigation(app) }
+            CabasTheme(dark, decorated) { CabasNavigation(app) }
         }
     }
 }

@@ -59,6 +59,7 @@ import fr.cabas.courses.ui.common.CardShape
 import fr.cabas.courses.ui.common.CategoryIcon
 import fr.cabas.courses.ui.common.FieldShape
 import fr.cabas.courses.ui.common.ScreenMargin
+import fr.cabas.courses.ui.common.bandGap
 import fr.cabas.courses.ui.common.cardPaint
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.Job
@@ -137,7 +138,7 @@ internal fun ListRows(
         LazyColumn(
             Modifier.fillMaxSize().testTag("produits").cardsBehindProducts(listState, rows, colors.card, colors.dark),
             state = listState,
-            contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 2.dp, bottom = 20.dp),
+            contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 2.dp + bandGap(), bottom = 20.dp),
         ) {
             if (hint) item(key = "aide") { LongPressHint(Modifier.animateItem()) }
             if (allTaken) item(key = "fini") { AllTaken(Modifier.animateItem()) }

@@ -8,6 +8,8 @@ import org.json.JSONObject
 /** Tout ce que contient l'app, sans rien de propre à la base : les identifiants ne servent que dans le fichier. */
 data class Backup(
     val theme: String?,
+    /** Vide avant le format 4. */
+    val decor: Boolean?,
     /** Vide avant le format 3. */
     val ways: CheckWays?,
     val categories: List<BackupCategory>,
@@ -40,9 +42,10 @@ sealed interface BackupReading {
  *
  * Format 2 (0.6.0) : « origine » pour une catégorie fournie avec l'app, « oublie » pour un produit oublié.
  * Format 3 (0.10.0) : « toucher » et « glisser », les façons de cocher.
+ * Format 4 (1.1.0) : « decor », les écrans colorés.
  */
 object BackupFile {
-    const val FORMAT = 3
+    const val FORMAT = 4
     private const val APP = "cabas"
     private val providedNames = Catalogue.categories.map { it.name }.toSet()
 
@@ -52,7 +55,8 @@ object BackupFile {
         .put("version", appVersion)
         .put(
             "reglages",
-            JSONObject().putOpt("theme", backup.theme).putOpt("toucher", backup.ways?.touch).putOpt("glisser", backup.ways?.slide),
+            JSONObject().putOpt("theme", backup.theme).putOpt("decor", backup.decor)
+                .putOpt("toucher", backup.ways?.touch).putOpt("glisser", backup.ways?.slide),
         )
         .put(
             "categories",
@@ -95,6 +99,7 @@ object BackupFile {
 
     private fun backup(root: JSONObject) = Backup(
         theme = root.getJSONObject("reglages").optString("theme").ifEmpty { null },
+        decor = root.getJSONObject("reglages").takeIf { it.has("decor") }?.getBoolean("decor"),
         ways = root.getJSONObject("reglages").takeIf { it.has("toucher") }
             ?.let { CheckWays(it.getBoolean("toucher"), it.getBoolean("glisser")) }?.takeIf { it.usable },
         categories = root.getJSONArray("categories").objects {

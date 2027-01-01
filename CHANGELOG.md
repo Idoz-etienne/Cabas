@@ -4,7 +4,9 @@
 
 - Nouvelle icône : le cabas sur un fond aqua, avec une version sombre. Le téléphone choisit s'il affiche la version sombre ; sinon, il garde la claire.
 - À l'accueil, le logo reprend cette icône et suit le thème de l'app.
-- L'aqua remplace la lavande dans l'app : nombre de produits à acheter, zones de dépôt, « Tout est pris », mode d'emploi. Les couleurs des catégories ne changent pas.
+- Écrans colorés : bandeau aqua en haut, fond crème et vagues en bas, en clair et en sombre. Le réglage « Écrans colorés » permet de revenir aux écrans sobres (US-25). L'export le contient (format 4) ; les anciens fichiers restent lisibles.
+- À l'accueil, le nombre de produits à acheter est entouré d'un simple trait, pour ne plus ressembler à « Tout est pris ».
+- L'aqua remplace la lavande dans l'app : zones de dépôt, « Tout est pris », mode d'emploi. Les couleurs des catégories ne changent pas.
 - Mise à jour depuis la 0.7.0 ou une version plus récente : rien ne change dans les données.
 
 ## 1.0.0 (30 décembre 2026)

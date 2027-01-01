@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Uniquement ce qu'Android affiche avant l'app. Toutes les autres couleurs sont dans ui/theme/Theme.kt. -->
 <resources>
-    <color name="window_background">#FAFAF7</color>
+    <color name="window_background">#FCF8EF</color>
 </resources>

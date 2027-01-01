@@ -6,6 +6,7 @@ import fr.cabas.courses.data.BackupRepository
 import fr.cabas.courses.data.CabasDatabase
 import fr.cabas.courses.data.CategoryRepository
 import fr.cabas.courses.data.CheckPreference
+import fr.cabas.courses.data.DecorPreference
 import fr.cabas.courses.data.HelpPreference
 import fr.cabas.courses.data.ItemRepository
 import fr.cabas.courses.data.ProductRepository
@@ -20,6 +21,7 @@ class CabasApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val theme by lazy { ThemePreference(this) }
+    val decor by lazy { DecorPreference(this) }
     val check by lazy { CheckPreference(this) }
     val help by lazy { HelpPreference(this) }
     val database by lazy { CabasDatabase.open(this) }
@@ -27,5 +29,5 @@ class CabasApp : Application() {
     val categories by lazy { CategoryRepository(database) }
     val items by lazy { ItemRepository(database, Clock.System) }
     val products by lazy { ProductRepository(database, Clock.System) }
-    val backups by lazy { BackupRepository(database, theme, check, contentResolver, BuildConfig.VERSION_NAME) }
+    val backups by lazy { BackupRepository(database, theme, decor, check, contentResolver, BuildConfig.VERSION_NAME) }
 }

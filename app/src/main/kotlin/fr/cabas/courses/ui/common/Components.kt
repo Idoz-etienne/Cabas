@@ -80,12 +80,12 @@ fun Screen(
             .background(CabasTheme.colors.background)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
-        Box(Modifier.weight(1f)) {
+        Box(Modifier.weight(1f).waves()) {
             Column(Modifier.fillMaxSize(), content = content)
             MessageBar(Modifier.align(Alignment.BottomCenter))
             aboveFooter()
         }
-        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+        Column(Modifier.underWaves().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
             footer()
         }
     }
@@ -101,9 +101,11 @@ fun Header(title: String, onBack: () -> Unit, action: String? = null, onAction: 
     val colors = CabasTheme.colors
     // Une action longue couperait le titre en plein mot.
     val actionBelow = isBigText() && action.orEmpty().length > 12
+    val backColor = if (colors.decor == null) colors.secondary else colors.text
     Column(
         Modifier
             .fillMaxWidth()
+            .band()
             .padding(horizontal = ScreenMargin)
             .padding(top = 8.dp, bottom = 8.dp)
             .semantics { paneTitle = title },
@@ -117,8 +119,8 @@ fun Header(title: String, onBack: () -> Unit, action: String? = null, onAction: 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_back), null, tint = colors.secondary)
-            Text(stringResource(R.string.back), color = colors.secondary)
+            Icon(painterResource(R.drawable.ic_back), null, tint = backColor)
+            Text(stringResource(R.string.back), color = backColor)
         }
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -247,7 +249,7 @@ fun ColumnScope.FormColumn(content: @Composable ColumnScope.() -> Unit) {
         Modifier
             .weight(1f)
             .verticalScroll(rememberScrollState())
-            .padding(PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 8.dp, bottom = 72.dp)),
+            .padding(PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 8.dp + bandGap(), bottom = 72.dp)),
         verticalArrangement = Arrangement.spacedBy(20.dp),
         content = content,
     )

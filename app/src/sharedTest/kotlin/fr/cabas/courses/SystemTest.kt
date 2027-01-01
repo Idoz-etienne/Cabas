@@ -48,6 +48,7 @@ abstract class SystemTest {
                 thread { app.database.resetToFirstLaunch() }.join()
                 InstrumentationRegistry.getInstrumentation().runOnMainSync {
                     app.theme.set(ThemeChoice.Phone)
+                    app.decor.set(true)
                     app.check.set(CheckWays())
                 }
                 // La ligne d'aide a son propre test. Ailleurs, elle pousserait des produits sous le clavier.

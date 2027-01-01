@@ -39,6 +39,13 @@ class ScreenshotsTest : SystemTest() {
     @Test
     fun dark() = capture(ThemeChoice.Dark, "sombre")
 
+    /** US-25 : écrans colorés désactivés. */
+    @Test
+    fun plain() {
+        ui.runOnUiThread { app.decor.set(false) }
+        capture(ThemeChoice.Light, "sobre")
+    }
+
     /** Petit téléphone et très gros texte : rien ne doit être coupé. */
     @Test
     @Config(qualifiers = "fr-w360dp-h740dp-xxhdpi", fontScale = 1.5f)

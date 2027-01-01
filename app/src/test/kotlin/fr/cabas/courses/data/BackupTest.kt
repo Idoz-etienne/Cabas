@@ -19,8 +19,9 @@ class BackupTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val db = CabasDatabase.open(context, "backup.db")
     private val theme = ThemePreference(context)
+    private val decor = DecorPreference(context)
     private val check = CheckPreference(context)
-    private val backups = BackupRepository(db, theme, check, context.contentResolver, "1.2.3")
+    private val backups = BackupRepository(db, theme, decor, check, context.contentResolver, "1.2.3")
     private val stores = StoreRepository(db)
     private val items = ItemRepository(db) { 50 }
     private val categories = CategoryRepository(db)
@@ -40,6 +41,14 @@ class BackupTest {
         "categories":[{"id":7,"nom":"Jardin","icone":"plante","couleur":"vert","origine":false},{"id":2,"nom":"Manger","icone":"bocal","couleur":"peche","origine":true}],
         "produits":[{"nom":"Terreau","categorie":7,"saisi":12},{"nom":"Riz","categorie":2,"saisi":0},{"nom":"Gadget","saisi":3,"oublie":true}],
         "magasins":[{"nom":"Marché","liste":[]},{"nom":"Leclerc","liste":[{"nom":"Riz","quantite":"1 kg"},{"nom":"Terreau","quantite":""}]}]}
+    """.trimIndent()
+
+    /** Fichier exporté par la 1.0.0. Ne jamais le modifier non plus. */
+    private val format3 = """
+        {"app":"cabas","format":3,"version":"1.0.0","reglages":{"theme":"sombre","toucher":false,"glisser":true},
+        "categories":[{"id":2,"nom":"Épicerie","icone":"bocal","couleur":"peche","origine":true}],
+        "produits":[{"nom":"Riz","categorie":2,"saisi":4}],
+        "magasins":[{"nom":"Leclerc","liste":[{"nom":"Riz","quantite":"1 kg","coche":99}]}]}
     """.trimIndent()
 
     @After
@@ -75,6 +84,29 @@ class BackupTest {
         assertEquals(listOf("Riz" to "1 kg", "Terreau" to ""), items.items(leclerc).first().map { it.name to it.quantity })
         assertEquals(ThemeChoice.Light, theme.choice.value)
         assertEquals(listOf("Riz", "Terreau"), items.known.first().map { it.name }.sorted())
+    }
+
+    @Test
+    fun `US-17 un export au format 3 reste lisible et ne change pas les ecrans colores`() = runBlocking<Unit> {
+        for (decorated in listOf(false, true)) {
+            decor.set(decorated)
+            assertTrue(backups.restore(valid(format3)))
+            assertEquals(decorated, decor.on.value)
+        }
+        assertEquals(CheckWays(touch = false, slide = true), check.ways.value)
+        assertEquals(ThemeChoice.Dark, theme.choice.value)
+        val list = items.items(stores.stores.first().single().id).first()
+        assertEquals(listOf(Triple("Riz", "1 kg", 99L)), list.map { Triple(it.name, it.quantity, it.checkedAt) })
+    }
+
+    @Test
+    fun `US-25 le choix des ecrans colores suit l'export et reste apres fermeture`() = runBlocking<Unit> {
+        decor.set(false)
+        val text = BackupFile.write(backups.current(), "1.1.0")
+        decor.set(true)
+        assertTrue(backups.restore(valid(text)))
+        assertFalse(decor.on.value)
+        assertFalse(DecorPreference(context).on.value)
     }
 
     @Test

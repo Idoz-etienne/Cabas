@@ -182,7 +182,8 @@ class SmoothDragTest : SystemTest() {
             }
             // La copie a la hauteur de la ligne, la poignée est au milieu.
             val arrived = paths.getValue(LIFTED).last()
-            paths[tag]?.let { assertEquals("graine $seed : la copie s'arrête ailleurs", it.last(), arrived, 2f) }
+            // Posé juste au-dessus de la première ligne visible, le produit est caché : rien à comparer.
+            visible()[tag]?.let { assertEquals("graine $seed : la copie s'arrête ailleurs", it, arrived, 2f) }
             (paths - tag).forEach { (key, path) ->
                 val distance = abs(path.last() - path.first())
                 val step = path.zipWithNext { a, b -> abs(b - a) }.maxOrNull() ?: 0f
@@ -214,9 +215,10 @@ class SmoothDragTest : SystemTest() {
         ui.waitForIdle()
     }
 
+    /** Une ligne sortie de l'écran reste un moment dans l'arbre, figée à son ancienne place : elle ne compte pas. */
     private fun visible(): Map<String, Float> = ui.onAllNodes(SemanticsMatcher("poignée") {
         it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("deplacer-") == true
-    }).fetchSemanticsNodes().associate { it.config[SemanticsProperties.TestTag] to it.positionInRoot.y }
+    }).fetchSemanticsNodes().filter { it.layoutInfo.isPlaced }.associate { it.config[SemanticsProperties.TestTag] to it.positionInRoot.y }
 
     private companion object {
         const val LIFTED = "souleve"

@@ -1,6 +1,6 @@
 # Cabas
 
-App Android de liste de courses : une liste par magasin, rangée par catégorie, à cocher en rayon, en touchant ou en glissant. Les catégories se créent, se modifient et s'ordonnent à la main, comme les magasins et les produits. Elle fonctionne hors ligne, sans compte. Toutes les données s'exportent dans un fichier et s'importent depuis les Réglages, où se trouve aussi un mode d'emploi court.
+App Android de liste de courses : une liste par magasin, rangée par catégorie, à cocher en rayon, en touchant ou en glissant. Les catégories se créent, se modifient et s'ordonnent à la main, comme les magasins et les produits. Elle fonctionne hors ligne, sans compte. Toutes les données s'exportent dans un fichier et s'importent depuis les Réglages, où se choisissent aussi le thème et des écrans colorés ou sobres, et où se trouve un mode d'emploi court.
 
 ## Installer
 

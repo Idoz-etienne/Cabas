@@ -45,6 +45,7 @@ import fr.cabas.courses.R
 import fr.cabas.courses.data.BackupRepository
 import fr.cabas.courses.data.CheckPreference
 import fr.cabas.courses.data.CheckWays
+import fr.cabas.courses.data.DecorPreference
 import fr.cabas.courses.data.StoreRepository
 import fr.cabas.courses.data.ThemeChoice
 import fr.cabas.courses.data.ThemePreference
@@ -57,10 +58,11 @@ import fr.cabas.courses.ui.common.card
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.CoroutineScope
 
-/** US-08, US-22, et l'accès au mode d'emploi */
+/** US-08, US-22, US-25, et l'accès au mode d'emploi */
 @Composable
 fun SettingsScreen(
     theme: ThemePreference,
+    decor: DecorPreference,
     check: CheckPreference,
     stores: StoreRepository,
     backups: BackupRepository,
@@ -69,6 +71,7 @@ fun SettingsScreen(
     onGuide: () -> Unit,
 ) {
     val current by theme.choice.collectAsStateWithLifecycle()
+    val decorated by decor.on.collectAsStateWithLifecycle()
     val colors = CabasTheme.colors
     Screen {
         Header(stringResource(R.string.settings), onBack)
@@ -95,6 +98,9 @@ fun SettingsScreen(
                         if (index > 0) HorizontalDivider(color = colors.chip)
                         ThemeRow(choice, choice == current) { theme.set(choice) }
                     }
+                }
+                Column(Modifier.fillMaxWidth().card().clip(CardShape)) {
+                    SwitchRow(R.string.decor, R.string.decor_body, decorated, locked = false) { decor.set(!decorated) }
                 }
             }
             BackupSection(stores, backups, appScope)

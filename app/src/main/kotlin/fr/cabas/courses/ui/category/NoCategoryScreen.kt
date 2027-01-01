@@ -26,6 +26,7 @@ import fr.cabas.courses.ui.common.LocalMessenger
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.ScreenMargin
 import fr.cabas.courses.ui.common.SearchField
+import fr.cabas.courses.ui.common.bandGap
 import fr.cabas.courses.ui.theme.CabasTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -54,7 +55,7 @@ fun NoCategoryScreen(repository: ProductRepository, appScope: CoroutineScope, on
             item(key = "aide") {
                 Text(
                     stringResource(if (all.isEmpty()) R.string.no_category_empty else R.string.no_category_help),
-                    margin.padding(top = 4.dp, bottom = 14.dp),
+                    margin.padding(top = 4.dp + bandGap(), bottom = 14.dp),
                     fontSize = 15.sp,
                     lineHeight = 21.sp,
                     color = colors.secondary,
