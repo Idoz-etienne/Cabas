@@ -3,6 +3,7 @@ package fr.cabas.courses
 import android.app.Activity
 import android.app.Instrumentation.ActivityResult
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasClickAction
@@ -38,10 +39,28 @@ class ScreenshotsTest : SystemTest() {
     @Test
     fun dark() = capture(ThemeChoice.Dark, "sombre")
 
+    /** US-25 : écrans colorés désactivés. */
+    @Test
+    fun plain() {
+        ui.runOnUiThread { app.decor.set(false) }
+        capture(ThemeChoice.Light, "sobre")
+    }
+
     /** Petit téléphone et très gros texte : rien ne doit être coupé. */
     @Test
     @Config(qualifiers = "fr-w360dp-h740dp-xxhdpi", fontScale = 1.5f)
     fun bigText() = capture(ThemeChoice.Light, "gros-texte")
+
+    /** L'icône telle que le téléphone la reçoit, avant sa découpe. */
+    @Test
+    fun icon() {
+        for ((night, suffix) in listOf(false to "clair", true to "sombre")) {
+            File("build/ecrans").mkdirs()
+            File("build/ecrans/icone-$suffix.png").outputStream().use {
+                app.launcherIcon(night).compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+    }
 
     private fun capture(theme: ThemeChoice, suffix: String) {
         ui.runOnUiThread { app.theme.set(theme) }

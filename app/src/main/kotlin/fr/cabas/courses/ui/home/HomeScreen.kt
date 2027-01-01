@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,6 +28,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -51,6 +56,7 @@ import fr.cabas.courses.ui.common.ReorderColumn
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.ScreenMargin
 import fr.cabas.courses.ui.common.TextLink
+import fr.cabas.courses.ui.common.band
 import fr.cabas.courses.ui.common.card
 import fr.cabas.courses.ui.common.isBigText
 import fr.cabas.courses.ui.common.moveActions
@@ -73,7 +79,7 @@ fun HomeScreen(
     val colors = CabasTheme.colors
     Screen(
         footer = {
-            HorizontalDivider(color = colors.line)
+            if (colors.decor == null) HorizontalDivider(color = colors.line)
             val categories = @Composable { modifier: Modifier ->
                 FooterButton(R.string.categories, R.drawable.ic_categories, onCategories, modifier)
             }
@@ -96,11 +102,15 @@ fun HomeScreen(
         },
     ) {
         Row(
-            Modifier.padding(horizontal = ScreenMargin).padding(top = 20.dp, bottom = 12.dp),
+            Modifier
+                .fillMaxWidth()
+                .band()
+                .padding(horizontal = ScreenMargin)
+                .padding(top = 20.dp, bottom = if (colors.decor == null) 12.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Image(painterResource(R.drawable.logo), null, Modifier.size(48.dp))
+            Logo()
             Text(
                 stringResource(R.string.brand),
                 Modifier.semantics { heading() },
@@ -163,6 +173,19 @@ private fun Stores(list: List<StoreSummary>, onOpen: (Long) -> Unit, modifier: M
     }
 }
 
+/** Avec les écrans colorés, le logo devient une gommette posée sur le bandeau : liseré blanc, un peu penchée. */
+@Composable
+private fun Logo() {
+    val colors = CabasTheme.colors
+    val rim = RoundedCornerShape(19.dp)
+    val sticker = Modifier.graphicsLayer { rotationZ = -10f }.shadow(3.dp, rim).background(Color.White, rim).padding(3.dp)
+    Image(
+        painterResource(if (colors.dark) R.drawable.logo_dark else R.drawable.logo_light),
+        null,
+        (if (colors.decor == null) Modifier else sticker).size(48.dp),
+    )
+}
+
 @Composable
 private fun FooterButton(@StringRes text: Int, @DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier) {
     val colors = CabasTheme.colors
@@ -170,7 +193,7 @@ private fun FooterButton(@StringRes text: Int, @DrawableRes icon: Int, onClick: 
         stringResource(text),
         onClick,
         modifier,
-        background = colors.chip,
+        background = if (colors.decor == null) colors.chip else colors.card,
         color = colors.text,
         icon = { Icon(painterResource(icon), null, tint = colors.text) },
     )
@@ -250,13 +273,13 @@ private fun StoreCard(
                 Box(
                     Modifier
                         .clearAndSetSemantics {}
-                        .background(colors.accent, CircleShape)
+                        .border(1.5.dp, colors.secondary, CircleShape)
                         .heightIn(min = 32.dp)
                         .widthIn(min = 36.dp)
                         .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("${store.toBuy}", color = colors.onAccent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("${store.toBuy}", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 }
             } else if (store.total > 0) {
                 Image(painterResource(R.drawable.ic_done), null, Modifier.size(28.dp))

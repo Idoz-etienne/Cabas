@@ -28,13 +28,15 @@ Les tests système (`SystemTest`) pilotent la vraie app. Ils passent sur la JVM 
 | US-22 Choisir comment cocher | `BackupTest` | `SlideSystemTest.us22_*`, `SettingsSystemTest.us22_*` |
 | US-23 Ordre des catégories | `ReorderTest`, `CategoryRepositoryTest` | `CategoriesSystemTest.us23_*`, `SmoothDragTest` |
 | US-24 Produits sans catégorie | `CategoryProductsTest`, `ProductRepositoryTest` | `CategoryProductsSystemTest.us24_*` |
+| US-25 Écrans colorés ou sobres | `BackupTest` | `SettingsSystemTest.us25_*` |
 
 Hors user stories :
 
 | Sujet | Tests |
 | --- | --- |
 | Mode d'emploi dans les Réglages | `SettingsSystemTest.guide*` |
+| Icône en clair et en sombre | `IconSystemTest` |
 | Changer d'écran sans transition | `BackSystemTest` |
 | Une mise à jour garde les données | `DatabaseUpgradeTest` (depuis chaque version de la base, et depuis la 0.7.0) |
-| Un ancien export reste lisible | `BackupTest` (fichiers figés de la 0.5.0, au format 1, et de la 0.9.0, au format 2) |
+| Un ancien export reste lisible | `BackupTest` (fichiers figés de la 0.5.0, au format 1, de la 0.9.0, au format 2, et de la 1.0.0, au format 3) |
 | Les données restent après fermeture | `StoreRepositoryTest`, `ItemRepositoryTest`, `StoresSystemTest.storesSurviveRecreation`, `ListSystemTest.theListSurvivesRecreation` |

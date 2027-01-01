@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import fr.cabas.courses.data.ThemeChoice
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -22,13 +23,32 @@ class SettingsSystemTest : SystemTest() {
         see(string(R.string.theme))
         ui.onNodeWithText(string(R.string.theme_phone)).assertIsSelected()
         tap(string(R.string.theme_dark))
-        waitForBackground(0xFF171B24)
+        waitForBackground(0xFF1E1B21)
         ui.activityRule.scenario.recreate()
         see(string(R.string.theme))
         ui.onNodeWithText(string(R.string.theme_dark)).assertIsSelected()
-        waitForBackground(0xFF171B24)
+        waitForBackground(0xFF1E1B21)
         tap(string(R.string.theme_light))
+        waitForBackground(0xFFFCF8EF)
+    }
+
+    @Test
+    fun us25_colouredScreensCanBeTurnedOff() {
+        ui.runOnUiThread { app.theme.set(ThemeChoice.Light) }
+        tap(string(R.string.settings))
+        see(string(R.string.decor))
+        fun row() = ui.onNode(isToggleable() and hasText(string(R.string.decor))).performScrollTo()
+        row().assertIsOn()
+        waitForBackground(0xFFFCF8EF)
+        row().performClick().assertIsOff()
         waitForBackground(0xFFFAFAF7)
+        ui.activityRule.scenario.recreate()
+        see(string(R.string.decor))
+        row().assertIsOff()
+        ui.runOnUiThread { app.theme.set(ThemeChoice.Dark) }
+        waitForBackground(0xFF171B24)
+        row().performClick().assertIsOn()
+        waitForBackground(0xFF1E1B21)
     }
 
     @Test

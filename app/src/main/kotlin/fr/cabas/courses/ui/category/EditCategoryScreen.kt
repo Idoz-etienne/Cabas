@@ -46,6 +46,7 @@ import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.ScreenMargin
 import fr.cabas.courses.ui.common.SearchField
 import fr.cabas.courses.ui.common.TextLink
+import fr.cabas.courses.ui.common.bandGap
 import fr.cabas.courses.ui.common.rememberLast
 import fr.cabas.courses.ui.common.rememberNameAutoSave
 import fr.cabas.courses.ui.theme.CabasTheme
@@ -148,7 +149,7 @@ private fun ColumnScope.EditCategory(
         contentPadding = PaddingValues(bottom = 72.dp),
     ) {
         item(key = "nom") {
-            Column(margin.padding(top = 8.dp)) {
+            Column(margin.padding(top = 8.dp + bandGap())) {
                 AutoSaveField(stringResource(R.string.field_name), name)
             }
         }

@@ -36,17 +36,23 @@ data class CabasColors(
     val danger: Color,
     val onDanger: Color,
     val dark: Boolean,
+    /** Vide quand les écrans colorés sont désactivés dans les Réglages. */
+    val decor: Decor?,
 ) {
     /** Pastel dominant, identique dans les deux modes, et le texte qui va dessus. */
-    val accent = Color(0xFFC9B8F0)
+    val accent = Color(0xFFA6E3DD)
     val onAccent = Color(0xFF2F3A4F)
 
     /** Bord du pastel, assombri de 20 %. */
-    val accentLine = Color(0xFFA193C0)
+    val accentLine = Color(0xFF85B6B1)
 
     /** Réservé à « fait ». */
     val done = Color(0xFF6CC48A)
 }
+
+/** US-25 : bandeau d'en-tête et vagues du bas, en aqua. */
+@Immutable
+data class Decor(val band: Color, val waveBack: Color, val waveFront: Color)
 
 /** Couleurs au choix des catégories, identiques dans les deux modes. Les noms sont enregistrés en base. */
 private val pastels = mapOf(
@@ -80,6 +86,7 @@ private val Light = CabasColors(
     danger = Color(0xFFB3261E),
     onDanger = Color(0xFFFFFFFF),
     dark = false,
+    decor = null,
 )
 
 private val Dark = CabasColors(
@@ -94,6 +101,18 @@ private val Dark = CabasColors(
     danger = Color(0xFFF2B8B5),
     onDanger = Color(0xFF171B24),
     dark = true,
+    decor = null,
+)
+
+private val DecoratedLight = Light.copy(
+    background = Color(0xFFFCF8EF),
+    decor = Decor(band = Color(0xFFC9F0E7), waveBack = Color(0xFFD0F1E8), waveFront = Color(0xFFB6EDE4)),
+)
+
+/** Vagues assez sombres pour que le texte secondaire reste lisible par-dessus. */
+private val DecoratedDark = Dark.copy(
+    background = Color(0xFF1E1B21),
+    decor = Decor(band = Color(0xFF37484B), waveBack = Color(0xFF2A3136), waveFront = Color(0xFF324043)),
 )
 
 private val LocalColors = staticCompositionLocalOf { Light }
@@ -121,8 +140,8 @@ fun ThemeChoice.isDark(): Boolean = when (this) {
 }
 
 @Composable
-fun CabasTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val c = if (dark) Dark else Light
+fun CabasTheme(dark: Boolean, decorated: Boolean, content: @Composable () -> Unit) {
+    val c = if (decorated) (if (dark) DecoratedDark else DecoratedLight) else if (dark) Dark else Light
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
         primary = c.button,
         onPrimary = c.onButton,

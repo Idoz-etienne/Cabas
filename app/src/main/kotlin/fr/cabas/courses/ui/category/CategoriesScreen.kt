@@ -46,6 +46,7 @@ import fr.cabas.courses.ui.common.LocalMessenger
 import fr.cabas.courses.ui.common.ReorderColumn
 import fr.cabas.courses.ui.common.Screen
 import fr.cabas.courses.ui.common.ScreenMargin
+import fr.cabas.courses.ui.common.bandGap
 import fr.cabas.courses.ui.common.card
 import fr.cabas.courses.ui.common.isBigText
 import fr.cabas.courses.ui.common.moveActions
@@ -89,7 +90,7 @@ fun CategoriesScreen(
             Modifier
                 .weight(1f)
                 .verticalScroll(scroll)
-                .padding(start = ScreenMargin, end = ScreenMargin, top = 8.dp, bottom = 72.dp),
+                .padding(start = ScreenMargin, end = ScreenMargin, top = 8.dp + bandGap(), bottom = 72.dp),
         ) {
             ReorderColumn(order.ids, scroll, order.change, Modifier.card()) { id, handle ->
                 CategoryRow(

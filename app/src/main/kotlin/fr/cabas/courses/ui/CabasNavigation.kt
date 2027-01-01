@@ -180,6 +180,7 @@ fun CabasNavigation(app: CabasApp) {
             composable(Routes.SETTINGS) { entry ->
                 SettingsScreen(
                     app.theme,
+                    app.decor,
                     app.check,
                     app.stores,
                     app.backups,

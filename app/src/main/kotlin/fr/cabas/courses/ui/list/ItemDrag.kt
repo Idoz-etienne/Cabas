@@ -284,7 +284,7 @@ internal fun LeaveZone(state: ItemDragState, modifier: Modifier) = AnimatedVisib
     Row(
         Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.decor?.band ?: colors.background)
             .padding(start = ScreenMargin, end = ScreenMargin, top = 4.dp, bottom = 8.dp)
             .background(if (over) colors.accent else colors.chip, CardShape)
             .drawBehind {

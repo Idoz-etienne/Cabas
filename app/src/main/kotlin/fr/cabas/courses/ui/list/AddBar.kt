@@ -115,7 +115,7 @@ fun AddBar(state: AddBarState, onAdd: (name: String, quantity: String) -> Unit) 
     }
 
     Column {
-        HorizontalDivider(color = colors.line)
+        if (colors.decor == null) HorizontalDivider(color = colors.line)
         Row(
             Modifier
                 .padding(horizontal = ScreenMargin, vertical = 12.dp)
