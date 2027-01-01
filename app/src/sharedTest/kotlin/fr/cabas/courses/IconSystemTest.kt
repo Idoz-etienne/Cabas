@@ -33,12 +33,13 @@ private const val ICON_SIZE = 432
 
 class IconSystemTest : SystemTest() {
     @Test
-    fun theIconFollowsTheThemeOfThePhone() {
+    fun theIconStaysLightWhateverTheThemeOfThePhone() {
         // En haut au milieu de la partie visible, puis au centre du cabas.
-        assertColors(app.launcherIcon(night = false), background = 0xFFB9EAE5, bag = 0xFFF5FAFA)
-        assertColors(app.launcherIcon(night = true), background = 0xFF1E4849, bag = 0xFFA6E1DB)
-        // En clair, le cabas garde son contour foncé.
-        assertClose(0xFF2F3A4F.toInt(), app.launcherIcon(night = false).getPixel(216, 303))
+        for (night in listOf(false, true)) {
+            assertColors(app.launcherIcon(night), background = 0xFFB9EAE5, bag = 0xFFF5FAFA)
+            // Le contour foncé du cabas.
+            assertClose(0xFF2F3A4F.toInt(), app.launcherIcon(night).getPixel(216, 303))
+        }
         assertNotNull(app.themedIcon(night = false).monochrome)
     }
 

@@ -35,7 +35,7 @@ Hors user stories :
 | Sujet | Tests |
 | --- | --- |
 | Mode d'emploi dans les Réglages | `SettingsSystemTest.guide*` |
-| Icône en clair et en sombre | `IconSystemTest` |
+| Icône claire, même quand le téléphone est en sombre | `IconSystemTest` |
 | Changer d'écran sans transition | `BackSystemTest` |
 | Une mise à jour garde les données | `DatabaseUpgradeTest` (depuis chaque version de la base, et depuis la 0.7.0) |
 | Un ancien export reste lisible | `BackupTest` (fichiers figés de la 0.5.0, au format 1, de la 0.9.0, au format 2, et de la 1.0.0, au format 3) |
